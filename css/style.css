@@ -21,7 +21,6 @@
   --yes: #34d399;
   --no: #fb7185;
   --accent: #a5b4fc;
-  --star: #fde68a;
   --validity: #94a3b8;
   --atom-0: #60a5fa;
   --atom-1: #f472b6;
@@ -54,7 +53,6 @@
   --yes: #059669;
   --no: #e11d48;
   --accent: #6366f1;
-  --star: #f59e0b;
   --validity: #64748b;
   --atom-0: #2563eb;
   --atom-1: #db2777;
@@ -107,31 +105,18 @@ body {
 }
 
 .logo {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  background: linear-gradient(90deg, var(--A), var(--accent), var(--B));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 35%, transparent));
+  align-self: center;
+  width: 136px;
+  height: 28px; /* the lockup is 398 × 82 */
+  background: url('../img/logo-on-dark.svg') no-repeat center / contain;
 }
 
-.logo-mark {
-  display: inline-block;
-  color: var(--star);
-  -webkit-text-fill-color: var(--star);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--inter) 90%, transparent), 0 0 28px color-mix(in srgb, var(--inter) 45%, transparent);
-  animation: twinkle 6s ease-in-out infinite;
-}
-
-@keyframes twinkle {
-  0%, 70%, 100% { transform: rotate(0) scale(1); }
-  80% { transform: rotate(90deg) scale(1.35); }
-  90% { transform: rotate(180deg) scale(0.9); }
+:root[data-theme='light'] .logo {
+  background-image: url('../img/logo-on-light.svg');
 }
 
 .tagline {
+  align-self: center;
   margin: 0;
   color: var(--dim);
 }
@@ -237,10 +222,6 @@ body {
 @keyframes relang {
   0% { opacity: 0.2; filter: blur(3px); }
   100% { opacity: 1; filter: none; }
-}
-
-a.logo {
-  text-decoration: none;
 }
 
 .nav-link {
