@@ -56,6 +56,7 @@
       'answer.label': 'Answer',
       'answer.empty': 'The conditions contradict each other, so no value of m works.',
       'answer.point': 'A single point: it only works exactly there.',
+      'answer.points': 'It works only at these {n} values.',
       'answer.track': 'Look at the green <b>ANSWER</b> track: drag m inside it and {rel} turns TRUE.',
       'chips.label': 'Jump to the key values:',
 
@@ -163,6 +164,7 @@
       'answer.label': 'Đáp án',
       'answer.empty': 'Các điều kiện mâu thuẫn nhau nên không có giá trị m nào thỏa mãn.',
       'answer.point': 'Chỉ có một điểm: chỉ đúng tại đúng giá trị đó.',
+      'answer.points': 'Chỉ đúng tại {n} giá trị này.',
       'answer.track': 'Nhìn dải <b>ĐÁP ÁN</b> màu xanh: kéo m vào trong đó thì {rel} sẽ ĐÚNG.',
       'chips.label': 'Nhảy tới các giá trị quan trọng:',
 

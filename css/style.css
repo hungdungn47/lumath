@@ -496,7 +496,7 @@ a.logo {
 
 @media (max-width: 960px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -695,7 +695,7 @@ kbd {
 
 .rels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -802,6 +802,12 @@ kbd {
   padding: 2px 8px;
   border-radius: 8px;
   white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .statement .rel {
+    white-space: normal;
+  }
 }
 
 .statement .dim {
@@ -989,13 +995,14 @@ input[type='range']::-moz-range-thumb {
 
 @media (max-width: 1100px) {
   .explain {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .steps {
   padding: 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -1083,8 +1090,10 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
 }
 
+/* short expressions stay whole; long ones wrap instead of widening the page */
 .math span {
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .math .arrow {
@@ -1104,6 +1113,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 .why {
+  overflow-wrap: anywhere;
   font-size: 13px;
   color: var(--dim);
   margin: 8px 0 0 28px;
@@ -1145,6 +1155,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 .answer-main {
+  overflow-wrap: anywhere;
   font-family: var(--mono);
   font-size: 30px;
   font-weight: 700;

@@ -168,11 +168,22 @@
 
   function setStr(S) {
     if (!S.length) return '∅';
-    return S.map((iv) => {
-      if (iv.lo === -Infinity && iv.hi === Infinity) return 'ℝ';
-      if (iv.lo === iv.hi) return `{${frac(iv.lo)}}`;
-      return `${iv.loC ? '[' : '('}${frac(iv.lo)}; ${frac(iv.hi)}${iv.hiC ? ']' : ')'}`;
-    }).join(' ∪ ');
+    const out = [];
+    let points = []; // neighbouring single values share one pair of braces: {5; 6; 7}
+    const flush = () => {
+      if (points.length) out.push(`{${points.join('; ')}}`);
+      points = [];
+    };
+    for (const iv of S) {
+      if (iv.lo === iv.hi) {
+        points.push(frac(iv.lo));
+        continue;
+      }
+      flush();
+      out.push(iv.lo === -Infinity && iv.hi === Infinity ? 'ℝ' : `${iv.loC ? '[' : '('}${frac(iv.lo)}; ${frac(iv.hi)}${iv.hiC ? ']' : ')'}`);
+    }
+    flush();
+    return out.join(' ∪ ');
   }
 
   function ineqStr(S) {

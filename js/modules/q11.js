@@ -1,7 +1,7 @@
 // Grade 11 lesson questions.
 (function () {
   'use strict';
-  const { question: q, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, num, P3, C, rgba, clamp, L } = window.Q;
+  const { question: q, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, isInt, num, P3, C, rgba, clamp, L } = window.Q;
 
   const OPS = ['>', '≥', '<', '≤'];
   const ALL_OPS = ['=', '>', '≥', '<', '≤'];
@@ -41,15 +41,25 @@
     rows: ['α =|( t )·π', '*m ∈|[ lo ; hi ]'],
     rels: Object.keys(QUAD).map((k) => [k, k, `góc phần tư ${k}`, `quadrant ${k}`]),
     text: (p, r) => [`Điểm M biểu diễn góc lượng giác α = ${paren(p.t)}π, với ${show(p.lo)} ≤ m ≤ ${show(p.hi)}. Tìm <b>m</b> để M thuộc góc phần tư thứ ${r}.`, `M represents α = ${paren(p.t)}π with ${show(p.lo)} ≤ m ≤ ${show(p.hi)}. Find <b>m</b> so that M is in quadrant ${r}.`],
+    // one box per half turn inside [lo; hi]; keep the picture and the cards readable
+    validate: (p, fail) => {
+      const turns = Math.abs(at(p.t, p.hi[0]) - at(p.t, p.lo[0]));
+      if (turns > 40) fail(['lo', 'hi'], 'Khoảng của m quá rộng: α chỉ được đổi tối đa 40π.', 'The range of m is too wide: α may change by at most 40π.');
+    },
     conds: (p, r) => {
+      const [lo, hi] = [p.lo[0], p.hi[0]];
+      const inRange = (m) => m >= lo - 1e-9 && m <= hi + 1e-9;
       const inQuad = (m) => {
         const x = (((at(p.t, m) - QUAD[r]) % 2) + 2) % 2;
-        return x > 1e-9 && x < 0.5 - 1e-9;
+        return inRange(m) && x > 1e-9 && x < 0.5 - 1e-9;
       };
-      const breaks = ints(-24, 24).flatMap((k) => roots(sub(p.t, k / 2)));
+      const ends = [at(p.t, lo), at(p.t, hi)];
+      const halves = ints(Math.floor(2 * Math.min(...ends)), Math.ceil(2 * Math.max(...ends)));
+      const breaks = [lo, hi, ...halves.flatMap((k) => roots(sub(p.t, k / 2)))];
+      const span = { I: '0 < α − k2π < π/2', II: 'π/2 < α − k2π < π', III: 'π < α − k2π < 3π/2', IV: '3π/2 < α − k2π < 2π' }[r];
       return [
         ['m nằm trong khoảng cho trước', 'm is in the given range', and(cmp(sub([0, 1], p.lo), '≥'), cmp(sub([0, 1], p.hi), '≤'))],
-        ['Điểm cuối nằm trong góc phần tư cần tìm', 'The end point lies in that quadrant', cond(breaks, inQuad, `${show(add(QUAD[r], 0))}π < α − k2π < ${show([QUAD[r] + 0.5])}π`)],
+        ['Trong khoảng đó, điểm cuối thuộc góc phần tư cần tìm', 'In that range, the end point lies in the quadrant', cond(breaks, inQuad, span)],
       ];
     },
     equal: true,
@@ -184,10 +194,13 @@
       drawColumns(d, [v.a, v.b, v.c], 1);
       d.note(`q₁ = ${num(v.b / v.a)}   q₂ = ${num(v.c / v.b)}`);
     },
-    want: '{−4} ∪ {4}',
+    want: '{−4; 4}',
   });
 
   // ---------- chapter: grouped data ----------
+
+  const limit = (v) => Number.isInteger(v) && v >= 1 && v <= 30;
+  const counts = (fs, max) => whole(0, max, (m) => fs.every((f) => at(f, m) >= 0 && isInt(at(f, m))), `m ∈ ℕ, m ≤ ${max}`);
 
   const histogram = (d, x0, w, freqs, hi) => freqs.forEach((f, i) => d.bar(x0 + i * w, x0 + (i + 1) * w, Math.max(0, f), i === hi ? C.inter : C.A, num(f)));
   const grouped = {
@@ -197,43 +210,43 @@
   q('g11b8', {
     ...grouped,
     name: ['Nhóm chứa mốt', 'Modal group'],
-    p: { x0: 0, w: 10, f1: 5, f2: 'm', f3: 3 },
-    num: ['x0', 'w'],
-    check: { w: (v) => v > 0 },
-    rows: ['nhóm|đầu x0', '|rộng w', '*tần_số|f1 ; f2 ; f3', 'mốt|?g'],
+    p: { x0: 0, w: 10, f1: 5, f2: 'm', f3: 3, max: 12 },
+    num: ['x0', 'w', 'max'],
+    check: { w: (v) => v > 0, max: limit },
+    rows: ['nhóm|đầu x0', '|rộng w', '*tần_số|f1 ; f2 ; f3', 'giới_hạn|m_≤ max', 'mốt|?g'],
     selects: { g: [['2', 'nhóm 2'], ['1', 'nhóm 1'], ['3', 'nhóm 3']] },
     text: (p, r, s) => {
       const [a, w] = [p.x0[0], p.w[0]];
       const table = [p.f1, p.f2, p.f3].map((f, i) => `[${a + i * w}; ${a + (i + 1) * w}): ${show(f)}`).join(', ');
-      return [`Bảng ghép nhóm: ${table}. Tìm <b>m</b> để nhóm thứ ${s.g} là nhóm chứa mốt duy nhất.`, `Frequencies: ${table}. Find <b>m</b> so that group ${s.g} is the only modal group.`];
+      return [`Bảng ghép nhóm: ${table}, với m là số tự nhiên, m ≤ ${show(p.max)}. Tìm <b>m</b> để nhóm thứ ${s.g} là nhóm chứa mốt duy nhất.`, `Frequencies: ${table}, where m is a whole number, m ≤ ${show(p.max)}. Find <b>m</b> so that group ${s.g} is the only modal group.`];
     },
     conds: (p, r, s) => {
       const fs = [p.f1, p.f2, p.f3];
       const g = +s.g - 1;
       const others = fs.filter((_, i) => i !== g);
       return [
-        ['Tần số không âm', 'Frequencies are not negative', and(...fs.map((f) => cmp(f, '≥')))],
+        ['Tần số là số tự nhiên', 'Frequencies are whole numbers', counts(fs, p.max[0])],
         ['Tần số nhóm này lớn hơn hai nhóm còn lại', 'This frequency beats the other two', and(...others.map((o) => cmp(sub(fs[g], o), '>')))],
       ];
     },
     draw(d, v) {
       histogram(d, v.x0, v.w, [v.f1, v.f2, v.f3], +v.g - 1);
     },
-    want: '(5; +∞)',
+    want: '{6; 7; 8; 9; 10; 11; 12}',
   });
 
   q('g11b9', {
     ...grouped,
     name: ['Số trung bình ghép nhóm', 'Grouped mean'],
-    p: { x0: 0, w: 10, f1: 4, f2: 'm', f3: 6, k: 16 },
-    num: ['x0', 'w'],
-    check: { w: (v) => v > 0 },
-    rows: ['nhóm|đầu x0', '|rộng w', '*tần_số|f1 ; f2 ; f3', 'x̄|so_với k'],
+    p: { x0: 0, w: 10, f1: 4, f2: 'm', f3: 6, k: 16, max: 15 },
+    num: ['x0', 'w', 'max'],
+    check: { w: (v) => v > 0, max: limit },
+    rows: ['nhóm|đầu x0', '|rộng w', '*tần_số|f1 ; f2 ; f3', 'giới_hạn|m_≤ max', 'x̄|so_với k'],
     ops: ['≥', '>', '=', '≤', '<'],
     text: (p, r) => {
       const [a, w] = [p.x0[0], p.w[0]];
       const table = [p.f1, p.f2, p.f3].map((f, i) => `[${a + i * w}; ${a + (i + 1) * w}): ${show(f)}`).join(', ');
-      return [`Bảng ghép nhóm: ${table}. Tìm <b>m</b> để số trung bình x̄ ${r} ${show(p.k)}.`, `Frequencies: ${table}. Find <b>m</b> so that the mean x̄ ${r} ${show(p.k)}.`];
+      return [`Bảng ghép nhóm: ${table}, với m là số tự nhiên, m ≤ ${show(p.max)}. Tìm <b>m</b> để số trung bình x̄ ${r} ${show(p.k)}.`, `Frequencies: ${table}, where m is a whole number, m ≤ ${show(p.max)}. Find <b>m</b> so that the mean x̄ ${r} ${show(p.k)}.`];
     },
     conds: (p, r) => {
       const fs = [p.f1, p.f2, p.f3];
@@ -241,7 +254,7 @@
       const total = add(...fs);
       const weighted = add(...fs.map((f, i) => mul(a + (i + 0.5) * w, f)));
       return [
-        ['Tần số không âm, tổng dương', 'Frequencies not negative, total positive', and(...fs.map((f) => cmp(f, '≥')), cmp(total, '>'))],
+        ['Tần số là số tự nhiên, tổng dương', 'Frequencies are whole numbers, total positive', and(counts(fs, p.max[0]), cmp(total, '>'))],
         ['So tổng có trọng số với k·(tổng tần số)', 'Compare the weighted sum with k·total', cmp(sub(weighted, mul(p.k, total)), r)],
       ];
     },
@@ -254,7 +267,7 @@
       d.seg([v.k, 0], [v.k, d.g.y1], C.inter, 1.5, [6, 5]);
       d.badge(`x̄ = ${num(mean)}`);
     },
-    want: '[0; 10]',
+    want: '{0; 1; 2; 3; 4; 5; 6; 7; 8; 9; 10}',
   });
 
   // ---------- chapter: parallel in space ----------
@@ -416,6 +429,16 @@
 
   // ---------- chapter: limits and continuity ----------
 
+  // coefficients lowest degree first; NaN when the denominator is zero
+  const limitAt = (top, bottom) => {
+    const degree = (p) => p.reduce((d, c, i) => (Math.abs(c) > 1e-9 ? i : d), -1);
+    const [n, d] = [degree(top), degree(bottom)];
+    if (d < 0) return NaN;
+    if (n < d) return 0;
+    const ratio = top[n] / bottom[d];
+    return n === d ? ratio : ratio > 0 ? Infinity : -Infinity;
+  };
+
   q('g11b15', {
     name: ['Giới hạn dãy số', 'Limit of a sequence'],
     p: { a: 'm', b: 0, c: 1, d: 2, e: 1, f: 0, k: 3 },
@@ -425,16 +448,28 @@
       const u = `(${sum([[p.a, 'n²'], [p.b, 'n'], [p.c, '']])})/(${sum([[p.d, 'n²'], [p.e, 'n'], [p.f, '']])})`;
       return [`Tìm <b>m</b> để lim ${u} ${r} ${show(p.k)}.`, `Find <b>m</b> so that lim ${u} ${r} ${show(p.k)}.`];
     },
-    conds: (p, r) => [
-      ['Bậc hai của mẫu khác 0', 'The leading coefficient below is not zero', cmp(p.d, '≠')],
-      ['Giới hạn là a/d (nhân hai vế với d²)', 'The limit is a/d (multiply by d²)', cmp(mul(sub(p.a, mul(p.k, p.d)), p.d), r)],
-    ],
+    conds: (p, r) => {
+      const top = [p.c, p.b, p.a];
+      const bottom = [p.f, p.e, p.d];
+      const test = (m) => {
+        const L0 = limitAt(top.map((x) => at(x, m)), bottom.map((x) => at(x, m)));
+        const gap = L0 - at(p.k, m);
+        const z = Math.abs(gap) < 1e-9;
+        return r === '=' ? z : r === '>' ? !z && gap > 0 : r === '≥' ? z || gap > 0 : r === '<' ? !z && gap < 0 : z || gap < 0;
+      };
+      const breaks = [...top, ...bottom, ...top.map((x, i) => sub(x, mul(p.k, bottom[i])))].flatMap(roots);
+      return [
+        ['Mẫu không đồng nhất bằng 0', 'The denominator is not identically zero', or(...bottom.map((x) => cmp(x, '≠')))],
+        ['So giới hạn (xét số hạng bậc cao nhất của tử và mẫu) với k', 'Compare the limit (leading terms of top and bottom) with k', cond(breaks, test, `lim ${r} ${show(p.k)}`)],
+      ];
+    },
     fit: (v) => [[0, v.k - 3], [25, v.k + 3]],
     draw(d, v) {
       ints(1, 24).forEach((n) => d.dot([n, (v.a * n * n + v.b * n + v.c) / (v.d * n * n + v.e * n + v.f)], C.A, 5));
       d.line(0, 1, v.k, C.inter, 2, [6, 5]);
-      d.line(0, 1, v.a / v.d, C.B);
-      d.badge(`lim = ${num(v.a / v.d)}`);
+      const value = limitAt([v.c, v.b, v.a], [v.f, v.e, v.d]);
+      d.line(0, 1, value, C.B);
+      d.badge(`lim = ${value === Infinity ? '+∞' : value === -Infinity ? '−∞' : num(value)}`);
     },
     want: '{6}',
   });
@@ -498,7 +533,8 @@
     ops: ['>', '≥', '<', '≤', '='],
     text: (p, r) => {
       const b = paren(p.base);
-      return [`Tìm <b>m</b> để ${b}^${show(p.u)} ${r} ${b}^${show(p.v)} (cơ số dương).`, `Find <b>m</b> so that ${b}^${show(p.u)} ${r} ${b}^${show(p.v)} (positive base).`];
+      const [u, v] = [p.u[0], p.v[0]].map((x) => String(x).replace('-', '−')); // exponents stay as typed, raised
+      return [`Tìm <b>m</b> để ${b}<sup>${u}</sup> ${r} ${b}<sup>${v}</sup> (cơ số dương).`, `Find <b>m</b> so that ${b}<sup>${u}</sup> ${r} ${b}<sup>${v}</sup> (positive base).`];
     },
     conds: (p, r) => [
       ['Cơ số dương', 'Positive base', cmp(p.base, '>')],
@@ -561,7 +597,7 @@
   q('g11b22', {
     ...twoLines,
     name: ['Hai đường thẳng vuông góc', 'Perpendicular lines'],
-    p: lineParams([0, 0, 0, 1, 'm', 2, 0, 0, 0, 2, 1, -2]),
+    p: lineParams([0, 0, 0, 1, 'm', 2, 1, 0, 0, 2, 1, -2]),
     rows: lineRows,
     rels: [['perp', '⊥', 'vuông góc', 'perpendicular'], ['meet', '⊥×', 'vuông góc và cắt', 'perpendicular, meeting'], ['skew', '⊥⤫', 'vuông góc và chéo', 'perpendicular, skew']],
     text: (p, r) => {
@@ -622,7 +658,7 @@
     text: (p, r) => {
       const u = tuple(p.ux, p.uy, p.uz);
       const P = `${sum([[p.a, 'x'], [p.b, 'y'], [p.c, 'z']])} = 0`;
-      return [`Đường thẳng có chỉ phương u = ${u}. Tìm <b>m</b> để góc giữa nó và (P): ${P} ${r} ${show(p.theta)}°.`, `A line has direction u = ${u}. Find <b>m</b> so that its angle with (P): ${P} ${r} ${show(p.theta)}°.`];
+      return [`Cho đường thẳng có chỉ phương u = ${u} và mặt phẳng (P): ${P}. Gọi φ là góc giữa chúng. Tìm <b>m</b> để φ ${r} ${show(p.theta)}°.`, `A line has direction u = ${u}, and (P): ${P}. Let φ be the angle between them. Find <b>m</b> so that φ ${r} ${show(p.theta)}°.`];
     },
     conds: (p, r) => {
       const u = vec(p, 'ux', 'uy', 'uz');
@@ -656,7 +692,7 @@
     text: (p, r) => {
       const P = `${sum([[p.a1, 'x'], [p.b1, 'y'], [p.c1, 'z']])} = 0`;
       const Q = `${sum([[p.a2, 'x'], [p.b2, 'y'], [p.c2, 'z']])} = 0`;
-      return [`Tìm <b>m</b> để góc giữa (P): ${P} và (Q): ${Q} ${r} ${show(p.theta)}°.`, `Find <b>m</b> so that the angle between (P): ${P} and (Q): ${Q} ${r} ${show(p.theta)}°.`];
+      return [`Cho (P): ${P} và (Q): ${Q}. Gọi φ là góc giữa hai mặt phẳng. Tìm <b>m</b> để φ ${r} ${show(p.theta)}°.`, `Let φ be the angle between (P): ${P} and (Q): ${Q}. Find <b>m</b> so that φ ${r} ${show(p.theta)}°.`];
     },
     conds: (p, r) => {
       const n = vec(p, 'a1', 'b1', 'c1');
@@ -683,7 +719,7 @@
     ops: ['=', '<', '≤', '>', '≥'],
     text: (p, r) => {
       const M = tuple(p.px, p.py, p.pz);
-      return [`Tìm <b>m</b> để khoảng cách từ M${M} đến (P): ${planeText(p, 'a', 'b', 'c', 'e')} ${r} ${show(p.k)}.`, `Find <b>m</b> so that the distance from M${M} to (P): ${planeText(p, 'a', 'b', 'c', 'e')} ${r} ${show(p.k)}.`];
+      return [`Cho điểm M${M} và mặt phẳng (P): ${planeText(p, 'a', 'b', 'c', 'e')}. Tìm <b>m</b> để d(M, (P)) ${r} ${show(p.k)}.`, `Point M${M} and plane (P): ${planeText(p, 'a', 'b', 'c', 'e')}. Find <b>m</b> so that d(M, (P)) ${r} ${show(p.k)}.`];
     },
     conds: (p, r) => {
       const n = vec(p, 'a', 'b', 'c');
@@ -701,7 +737,7 @@
       d.dot3(M); d.label3(M, 'M'); d.dot3(H, C.B);
       d.badge(`d = ${num(Math.abs(k) * Math.hypot(...n))}`);
     },
-    want: '{−1} ∪ {5}',
+    want: '{−1; 5}',
   });
 
   q('g11b27', {
@@ -769,8 +805,8 @@
     rows: ['P(A) =|a', '*P(B) =|b'],
     rels: [['can', 'AB=∅', 'có thể xung khắc', 'can be exclusive'], ['cannot', 'AB≠∅', 'không thể xung khắc', 'cannot be exclusive']],
     text: (p, r) => {
-      const w = r === 'can' ? ['có thể là', 'can be'] : ['không thể là', 'cannot be'];
-      return [`P(A) = ${show(p.a)}, P(B) = ${show(p.b)}. Tìm <b>m</b> để A và B ${w[0]} hai biến cố xung khắc.`, `P(A) = ${show(p.a)}, P(B) = ${show(p.b)}. Find <b>m</b> so that A and B ${w[1]} mutually exclusive.`];
+      const w = r === 'can' ? ['có thể', 'can'] : ['không thể', 'cannot'];
+      return [`Cho hai biến cố A, B với P(A) = ${show(p.a)}, P(B) = ${show(p.b)}. Tìm tất cả <b>m</b> để A và B ${w[0]} xung khắc với nhau.`, `Events A and B have P(A) = ${show(p.a)}, P(B) = ${show(p.b)}. Find every <b>m</b> for which A and B ${w[1]} be mutually exclusive.`];
     },
     conds: (p, r) => [
       ['Các xác suất hợp lệ', 'Valid probabilities', and(unitOk(p.a), unitOk(p.b))],
@@ -876,7 +912,7 @@
       d.line(1, 0, v.x0, C.inter, 1.5, [5, 5]);
       d.dot([v.x0, f(v.x0)]);
       d.badge(`y″(x₀) = ${num(second(v.x0))}`);
-      d.note(L('xanh: lõm lên, đỏ: lõm xuống', 'green: convex, red: concave'));
+      d.note(L('xanh: y″ ≥ 0, đỏ: y″ < 0', 'green: y″ ≥ 0, red: y″ < 0'));
     },
     want: '(−∞; 3]',
   });

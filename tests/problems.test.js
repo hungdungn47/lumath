@@ -41,7 +41,7 @@ is(mono('0', 'm', '1', 'inc', 'all'), '{0}', 'linear only');
 const lc = (rel) => X.lineCircle({ p: e('0'), q: e('0'), r: Math.sqrt(8), A: 1, B: -1, C: e('m'), rel });
 is(lc('two'), '(−4; 4)', 'two points');
 is(lc('meet'), '[−4; 4]', 'meet');
-is(lc('tangent'), '{−4} ∪ {4}', 'tangent');
+is(lc('tangent'), '{−4; 4}', 'tangent');
 is(lc('none'), '(−∞; −4) ∪ (4; +∞)', 'none');
 is(X.lineCircle({ p: e('0'), q: e('0'), r: 2, A: 1, B: -1, C: e('m'), rel: 'two' }), '(−2√2; 2√2)', 'surd');
 

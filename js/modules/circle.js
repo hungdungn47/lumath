@@ -77,7 +77,7 @@
         for (const sg of [-1, 1]) g.dot(fx + sg * ux * h, fy + sg * uy * h, C.inter, { r: 6 });
       }
       s.text('I', g.X(p) - 12, g.Y(q) - 10, { color: C.A, size: 14, weight: 700, font: MONO });
-      s.text('Δ', clamp(g.X(fx + ux * r * 1.35), 20, s.W - 20), clamp(g.Y(fy + uy * r * 1.35) - 12, 70, 420), { color: C.B, size: 15, weight: 700, font: MONO });
+      s.text('Δ', clamp(g.X(fx + ux * r * 1.35) + 14, 20, s.W - 20), clamp(g.Y(fy + uy * r * 1.35) - 12, 96, 420), { color: C.B, size: 15, weight: 700, font: MONO });
       s.pill(16, 68, `d = ${dec(d)}   ${touching ? '=' : d < r ? '<' : '>'}   R = ${dec(r)}`, col, { align: 'left', size: 13 });
     }
   }

@@ -54,7 +54,7 @@
 
       const y = this.level(s.m);
       g.line(g.x0, y, g.x1, y, C.B, { width: 2.5, glow: 12 });
-      s.text(`y = ${dec(y)}`, s.W - 20, clamp(g.Y(y) - 12, 72, 372), { color: C.B, size: 12, weight: 700, align: 'right', font: MONO });
+      s.text(`y = ${dec(y)}`, s.W - 20, clamp(Math.abs(g.Y(y) - g.Y(0) - 24) < 14 ? g.Y(y) - 28 : g.Y(y) - 12, 96, 372), { color: C.B, size: 12, weight: 700, align: 'right', font: MONO });
       const xs = Problems.shapeRoots(this.P, y);
       for (const x of xs) {
         g.line(x, y, x, 0, rgba(C.inter, 0.7), { dash: [3, 4] });
