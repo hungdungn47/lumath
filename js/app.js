@@ -28,7 +28,7 @@
   function fillPresets() {
     const keep = sel.value;
     sel.innerHTML = '';
-    mod.presets.forEach((p, i) => sel.add(new Option(`${t('preset.' + p.key)}: ${p.math}`, i)));
+    mod.presets.forEach((p, i) => sel.add(new Option(p.math ? `${t('preset.' + p.key)}: ${p.math}` : t('preset.' + p.key), i)));
     sel.add(new Option(t('preset.custom'), 'custom'));
     if (keep) sel.value = keep;
   }
@@ -491,20 +491,29 @@
 
   const tabs = $('#tabs');
 
+  // Breadcrumb to the lesson, then the problem types of the same chapter.
   function buildTabs() {
     tabs.innerHTML = '';
     tabs.setAttribute('aria-label', t('modules.label'));
-    // one row per topic
-    for (const group of ['basics', 'algebra', 'calculus', 'geometry']) {
-      const line = el('div', 'tab-row');
-      line.append(el('span', 'tab-group', t('group.' + group)));
-      for (const m of Modules.filter((m) => m.group === group)) {
-        const a = el('a', m === mod ? 'tab active' : 'tab', t('nav.' + m.id));
-        a.href = '#' + m.id;
-        if (m === mod) a.setAttribute('aria-current', 'page');
-        line.append(a);
+    const lang = I18n.lang;
+    for (const grade of Curriculum) {
+      for (const chapter of grade.chapters) {
+        const lesson = chapter.lessons.find((l) => l.types.includes(mod.id));
+        if (!lesson) continue;
+        const crumb = el('div', 'crumb');
+        const home = el('a', '', t('catalog.link'));
+        home.href = './';
+        crumb.append(home, el('span', '', grade[lang]), el('span', '', chapter[lang]), el('b', '', lesson[lang]));
+        const line = el('div', 'tab-row');
+        for (const id of chapter.lessons.flatMap((l) => l.types)) {
+          const a = el('a', id === mod.id ? 'tab active' : 'tab', t('nav.' + id));
+          a.href = '#' + id;
+          if (id === mod.id) a.setAttribute('aria-current', 'page');
+          line.append(a);
+        }
+        tabs.append(crumb, line);
+        return;
       }
-      tabs.append(line);
     }
   }
 
@@ -513,7 +522,11 @@
     buildTabs();
     $('.tagline').innerHTML = t('tagline.' + mod.id);
     $('#hint').innerHTML = t(mod.hint);
+    // one example only: editing a box already makes the problem your own
+    sel.hidden = sel.previousElementSibling.hidden = mod.presets.length < 2;
     $('#find').textContent = t(mod.findTitle);
+    // a single question has nothing to choose between
+    $('#find').hidden = $('#rels').hidden = mod.rels.length < 2;
     $('#legend').hidden = !mod.brackets;
     for (const b of $$('#rows .br')) b.title = t('build.bracketTitle');
     fillPresets();

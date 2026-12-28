@@ -290,22 +290,87 @@ a.logo {
   color: var(--faint);
 }
 
-.topic h2 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent);
-  margin: 28px 0 0;
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  border-radius: 10px;
 }
 
-.type h3 {
-  font-size: 18px;
-  margin: 16px 0 10px;
+.fold > summary::-webkit-details-marker {
+  display: none;
 }
 
-.type h3 a {
+/* chevron: points right when closed, down when open */
+.fold > summary::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.2s;
+}
+
+.fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.fold > summary :is(h2, h3) {
+  margin: 0;
+}
+
+.grade {
+  margin-top: 28px;
+}
+
+.grade > summary {
+  padding: 6px 0 10px;
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.grade h2 {
+  font-size: 26px;
+  font-weight: 700;
   color: var(--strong);
-  text-decoration: none;
+}
+
+.chapter > summary {
+  padding: 16px 0 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.chapter h3 {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.chapter > .problems {
+  margin: 12px 0 0 22px;
+}
+
+.fold[data-total='0'] > summary h3 {
+  color: var(--faint);
+}
+
+@media (max-width: 600px) {
+  .chapter > .problems {
+    margin-left: 8px;
+  }
+}
+
+.total {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--code-bg);
 }
 
 .problems {
@@ -332,12 +397,13 @@ a.logo {
 
 .problem-name {
   font-size: 12px;
-  color: var(--faint);
+  font-weight: 600;
+  color: var(--dim);
 }
 
 .statement-text {
   flex: 1;
-  margin: 6px 0 10px;
+  margin: 6px 0 0;
   line-height: 1.7;
 }
 
@@ -347,12 +413,6 @@ a.logo {
   font-family: var(--mono);
   font-weight: 600;
   font-size: 0.92em;
-}
-
-.open {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
 }
 
 .no-match {
@@ -377,20 +437,30 @@ a.logo {
   gap: 4px;
 }
 
-.tab-group {
-  width: 150px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent);
+.crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dim);
+  padding: 0 4px 4px;
 }
 
-@media (max-width: 720px) {
-  .tab-group {
-    width: 100%;
-    margin-top: 4px;
-  }
+.crumb > * + *::before {
+  content: '›';
+  margin-right: 6px;
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.crumb a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.crumb b {
+  color: var(--strong);
 }
 
 .tab {

@@ -321,7 +321,9 @@
       const left = Math.max(8, this.padL - 30);
       const w = this.pill(left, 30, this.R.relSym, C.accent, { size: 13, align: 'left', fill: 0.1 });
       this.pill(left + w + 8, 30, t(ok ? 'scene.true' : 'scene.false'), col, { size: 13, align: 'left', fill: 0.18 });
-      this.text(`m = ${dec(this.m)}`, this.W - 16, 30, { color: C.strong, size: 20, weight: 700, align: 'right', font: MONO, glow: 14 });
+      // always two decimals: a width that changes (3.99 → 4) looks like flicker
+      const shown = (Math.round(this.m * 100) / 100 || 0).toFixed(2).replace('-', '−');
+      this.text(`m = ${shown}`, this.W - 16, 30, { color: C.strong, size: 20, weight: 700, align: 'right', font: MONO, glow: 14 });
 
       const ft = typeof this.focus === 'number' ? this.tracks[this.focus] : null;
       if (ft && this.W > 700) {

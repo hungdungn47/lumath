@@ -1,7 +1,7 @@
 // Strings for the algebra, calculus and geometry modules.
 I18n.add(
   {
-    'catalog.link': 'All problems', 'catalog.tagline': 'Pick a problem and watch it move.', 'catalog.search': 'Search problems…', 'catalog.count': '{n} problems · {types} types', 'catalog.open': 'Open →', 'catalog.empty': 'No problem matches.',
+    'catalog.link': 'All problems', 'catalog.tagline': 'Pick a problem and watch it move.', 'catalog.search': 'Search problems…', 'catalog.count': '{n} problems · {types} types', 'catalog.empty': 'No problem matches.',
     'group.basics': 'Sets & trig', 'group.algebra': 'Algebra', 'group.calculus': 'Calculus', 'group.geometry': 'Geometry',
     'nav.rootsign': 'Signs of roots', 'nav.exp': 'Exponential', 'nav.radical': 'Radicals',
     'nav.extrema': 'Cubic extrema', 'nav.quartic': 'Quartic extrema', 'nav.minmax': 'Max & min',
@@ -110,7 +110,7 @@ I18n.add(
     'ellipse.intro': 'The line is tangent exactly when n² = Ak² + B, and cuts twice when n² is smaller.',
   },
   {
-    'catalog.link': 'Danh sách bài', 'catalog.tagline': 'Chọn một bài và xem nó chuyển động.', 'catalog.search': 'Tìm bài toán…', 'catalog.count': '{n} bài · {types} dạng', 'catalog.open': 'Mở →', 'catalog.empty': 'Không có bài nào phù hợp.',
+    'catalog.link': 'Danh sách bài', 'catalog.tagline': 'Chọn một bài và xem nó chuyển động.', 'catalog.search': 'Tìm bài toán…', 'catalog.count': '{n} bài · {types} dạng', 'catalog.empty': 'Không có bài nào phù hợp.',
     'group.basics': 'Tập hợp & lượng giác', 'group.algebra': 'Đại số', 'group.calculus': 'Giải tích', 'group.geometry': 'Hình học',
     'nav.rootsign': 'Dấu của nghiệm', 'nav.exp': 'PT mũ', 'nav.radical': 'PT chứa căn',
     'nav.extrema': 'Cực trị bậc ba', 'nav.quartic': 'Cực trị trùng phương', 'nav.minmax': 'GTLN & GTNN',
@@ -218,4 +218,10 @@ I18n.add(
     'ellipse.stmt': '<span class="q">Đề bài</span>Cho {c} và {d}. Tìm tất cả giá trị của <b>m</b> để đường thẳng {rel}.',
     'ellipse.intro': 'Đường thẳng tiếp xúc đúng khi n² = Ak² + B, và cắt hai điểm khi n² nhỏ hơn.',
   },
+);
+
+// shared strings of the one-per-lesson questions
+I18n.add(
+  { 'q.hint': 'Boxes take a number or an expression in m, such as <code>m-1</code> or <code>2m+3</code>. Counts, angles and bounds take numbers only.', 'q.goal': 'requirement', 'q.intro': 'Every condition below must hold. Drag m to test it on the picture.' },
+  { 'q.hint': 'Ô nhập nhận số hoặc biểu thức theo m, ví dụ <code>m-1</code>, <code>2m+3</code>. Số đếm, góc và cận chỉ nhận số.', 'q.goal': 'yêu cầu', 'q.intro': 'Tất cả điều kiện dưới đây phải đúng. Kéo m để kiểm tra trên hình.' },
 );

@@ -2,7 +2,7 @@
 
 **Math, lit up.** Lumath is a growing set of animated visualizers for high-school math problems, the kind that are hard to picture in your head.
 
-There are sixteen problem types, one tab each (the tab is kept in the URL, e.g. `#trig`):
+Every lesson of grades 10–12 has at least one problem type (84 in total). The older sixteen are, one tab each (the tab is kept in the URL, e.g. `#trig`):
 
 | Tab | Find all **m** such that… | Example |
 |---|---|---|
@@ -23,7 +23,7 @@ There are sixteen problem types, one tab each (the tab is kept in the URL, e.g. 
 | Two circles (*Hai đường tròn*) | they cut, touch, are apart or nested | J(m; 0) |
 | Line & ellipse (*Elip*) | a line cuts, touches or misses it | x²/4 + y² = 1 |
 
-The home page (`index.html`) lists every example as a searchable set of problems; clicking one opens `visualize.html`. A link such as `visualize.html#exp/1` opens the second example of that tab.
+The home page (`index.html`) lists every example as a searchable set of problems, arranged by grade (10, 11, 12) and textbook chapter, each card labelled with its lesson; clicking one opens `visualize.html`. A link such as `visualize.html#exp/1` opens the second example of that tab.
 
 Every tab has editable parameters, the same m slider, play button, walkthrough and m-axis answer.
 
@@ -88,8 +88,9 @@ js/solver.js        parsing, inequality solving, interval-set algebra (also runs
 js/problems.js      solvers for the other problem types (also runs in Node)
 js/problems-more.js solvers for the algebra, calculus and geometry types
 js/scene.js         canvas shell: status line, m-axis tracks, plot helpers, particles
-js/modules/         one file per problem type: inputs, presets, text and drawing
+js/modules/         problem types; question-kit.js + q10–q12.js hold one question per lesson
 js/background.js    animated starfield behind the page
+js/curriculum.js    home page outline: grade 10–12 chapters and lessons
 js/catalog.js       the home page list
 js/reader.js        input parsing shared by both pages
 js/app.js           shared UI: tabs, problem builder, slider, play, walkthrough, step cards
