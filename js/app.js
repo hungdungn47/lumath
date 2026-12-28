@@ -1,33 +1,19 @@
-// UI controller: problem builder, m slider / autoplay, walkthrough, step panel.
+// UI controller shared by every module: module tabs, problem builder, m slider /
+// autoplay, walkthrough and step panel. Modules live in js/modules/.
 (function () {
   'use strict';
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const C = window.SceneColors;
-  const { frac, epStr, opSym, setStr, ineqStr } = Solver;
+  const { frac, setStr, ineqStr } = Solver;
   const t = I18n.t;
-
-  const PRESETS = [
-    { key: 'overlap', math: 'A = [m−1; m+3], B = (−1; 5)', A: ['[', 'm-1', 'm+3', ']'], B: ['(', '-1', '5', ')'], rel: 'overlap' },
-    { key: 'disjoint', math: 'A = [m−1; m+3], B = (−1; 5)', A: ['[', 'm-1', 'm+3', ']'], B: ['(', '-1', '5', ')'], rel: 'disjoint' },
-    { key: 'AsubB', math: 'A = [m−1; m+3], B = (−1; 5)', A: ['[', 'm-1', 'm+3', ']'], B: ['(', '-1', '5', ')'], rel: 'AsubB' },
-    { key: 'BsubA', math: 'A = (m; m+5), B = [1; 3]', A: ['(', 'm', 'm+5', ')'], B: ['[', '1', '3', ']'], rel: 'BsubA' },
-    { key: 'stretch', math: 'A = [m; 2m+1], B = (1; 4)', A: ['[', 'm', '2m+1', ']'], B: ['(', '1', '4', ')'], rel: 'overlap' },
-    { key: 'inf', math: 'A = (m; m+1), B = (−∞; 3]', A: ['(', 'm', 'm+1', ')'], B: ['(', '-inf', '3', ']'], rel: 'disjoint' },
-    { key: 'both', math: 'A = [m; m+2], B = [2m−1; 2m+3]', A: ['[', 'm', 'm+2', ']'], B: ['[', '2m-1', '2m+3', ']'], rel: 'AsubB' },
-    { key: 'reversed', math: 'A = [−m; 3−m], B = [0; 5]', A: ['[', '-m', '3-m', ']'], B: ['[', '0', '5', ']'], rel: 'AsubB' },
-  ];
-
-  const state = {
-    A: { lo: 'm-1', hi: 'm+3', loC: true, hiC: true },
-    B: { lo: '-1', hi: '5', loC: false, hiC: false },
-    rel: 'overlap',
-  };
 
   const scene = new Scene($('#scene'));
   const slider = $('#mslider');
-  let P = null;
+  let mod = null; // current module definition
+  let state = null; // its builder values
+  let built = null; // { R, view, statement, intro, combine, combineNote }
   let R = null;
   let revealed = false;
   let playing = false;
@@ -42,123 +28,149 @@
   function fillPresets() {
     const keep = sel.value;
     sel.innerHTML = '';
-    PRESETS.forEach((p, i) => sel.add(new Option(`${t('preset.' + p.key)}: ${p.math}`, i)));
+    mod.presets.forEach((p, i) => sel.add(new Option(`${t('preset.' + p.key)}: ${p.math}`, i)));
     sel.add(new Option(t('preset.custom'), 'custom'));
     if (keep) sel.value = keep;
   }
-  fillPresets();
 
-  function loadPreset(p) {
-    for (const name of ['A', 'B']) {
-      const [l, lo, hi, r] = p[name];
-      Object.assign(state[name], { lo, hi, loC: l === '[', hiC: r === ']' });
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  function custom() {
+    sel.value = 'custom';
+  }
+
+  let inputTimer = 0;
+  function buildRows() {
+    const box = $('#rows');
+    box.innerHTML = '';
+    for (const row of mod.rows) {
+      const line = el('div', 'set-row');
+      line.dataset.set = row.color;
+      line.append(el('span', 'set-name', row.name));
+      for (const item of row.items) {
+        if (typeof item === 'string') {
+          line.append(el('span', 'semi', item));
+        } else if (item.br) {
+          const b = el('button', 'br');
+          b.dataset.key = item.br;
+          b.dataset.end = item.end;
+          if (item.input) b.dataset.input = item.input;
+          b.title = t('build.bracketTitle');
+          b.addEventListener('click', () => {
+            state[item.br] = !state[item.br];
+            custom();
+            b.classList.remove('flip');
+            void b.offsetWidth;
+            b.classList.add('flip');
+            syncBrackets();
+            rebuild();
+          });
+          line.append(b);
+        } else if (item.select) {
+          const s = el('select', 'field');
+          s.dataset.key = item.select;
+          s.setAttribute('aria-label', row.name);
+          for (const [value, label] of item.options) s.add(new Option(label, value));
+          s.addEventListener('change', () => {
+            state[item.select] = s.value;
+            custom();
+            rebuild();
+          });
+          line.append(s);
+        } else {
+          const inp = el('input');
+          inp.dataset.key = item.input;
+          inp.spellcheck = false;
+          inp.autocomplete = 'off';
+          inp.setAttribute('aria-label', `${row.name} ${item.input}`);
+          inp.addEventListener('input', () => {
+            state[item.input] = inp.value;
+            custom();
+            syncBrackets();
+            clearTimeout(inputTimer);
+            inputTimer = setTimeout(rebuild, 300);
+          });
+          line.append(inp);
+        }
+      }
+      box.append(line);
     }
-    state.rel = p.rel;
-    syncInputs();
-    rebuild();
+  }
+
+  function buildRels() {
+    const box = $('#rels');
+    box.innerHTML = '';
+    for (const rel of mod.rels) {
+      const b = el('button');
+      b.dataset.rel = rel.key;
+      b.append(el('span', 'sym', rel.sym()));
+      if (rel.words()) b.append(el('span', 'words', rel.words()));
+      b.classList.toggle('active', state.rel === rel.key);
+      b.addEventListener('click', () => {
+        state.rel = rel.key;
+        custom();
+        syncInputs();
+        rebuild();
+      });
+      box.append(b);
+    }
   }
 
   function syncInputs() {
-    for (const row of $$('.set-row')) {
-      const S = state[row.dataset.set];
-      row.querySelector('input[data-end=lo]').value = S.lo;
-      row.querySelector('input[data-end=hi]').value = S.hi;
-    }
+    for (const f of $$('#rows [data-key]')) if (!f.matches('.br')) f.value = state[f.dataset.key];
     syncBrackets();
     for (const b of $$('#rels button')) b.classList.toggle('active', b.dataset.rel === state.rel);
   }
 
   function syncBrackets() {
-    for (const row of $$('.set-row')) {
-      const S = state[row.dataset.set];
-      const lo = row.querySelector('.br[data-end=lo]');
-      const hi = row.querySelector('.br[data-end=hi]');
-      const infLo = /inf|∞/i.test(S.lo);
-      const infHi = /inf|∞/i.test(S.hi);
-      lo.textContent = S.loC && !infLo ? '[' : '(';
-      hi.textContent = S.hiC && !infHi ? ']' : ')';
-      lo.disabled = infLo;
-      hi.disabled = infHi;
+    for (const b of $$('#rows .br')) {
+      const inf = !!b.dataset.input && /inf|∞/i.test(state[b.dataset.input]);
+      const closed = state[b.dataset.key] && !inf;
+      b.textContent = b.dataset.end === 'lo' ? (closed ? '[' : '(') : closed ? ']' : ')';
+      b.disabled = inf;
     }
   }
 
-  let inputTimer = 0;
-  for (const row of $$('.set-row')) {
-    const S = state[row.dataset.set];
-    for (const inp of row.querySelectorAll('input')) {
-      inp.addEventListener('input', () => {
-        S[inp.dataset.end] = inp.value;
-        sel.value = 'custom';
-        syncBrackets();
-        clearTimeout(inputTimer);
-        inputTimer = setTimeout(rebuild, 300);
-      });
-    }
-    for (const br of row.querySelectorAll('.br')) {
-      br.addEventListener('click', () => {
-        const key = br.dataset.end === 'lo' ? 'loC' : 'hiC';
-        S[key] = !S[key];
-        sel.value = 'custom';
-        br.classList.remove('flip');
-        void br.offsetWidth;
-        br.classList.add('flip');
-        syncBrackets();
-        rebuild();
-      });
-    }
-  }
-
-  for (const b of $$('#rels button')) {
-    b.addEventListener('click', () => {
-      state.rel = b.dataset.rel;
-      syncInputs();
-      rebuild();
-    });
+  function loadPreset(p) {
+    Object.assign(state, p.state);
+    syncInputs();
+    rebuild();
   }
 
   sel.addEventListener('change', () => {
-    if (sel.value !== 'custom') loadPreset(PRESETS[+sel.value]);
+    if (sel.value !== 'custom') loadPreset(mod.presets[+sel.value]);
   });
 
   // ---------- solve + render ----------
 
-  function parseSet(name) {
-    const S = state[name];
-    const lo = Solver.parseEndpoint(S.lo);
-    const hi = Solver.parseEndpoint(S.hi);
-    if (lo.inf === 1) throw new Error(t('err.loInf', { name }));
-    if (hi.inf === -1) throw new Error(t('err.hiInf', { name }));
-    return { lo, hi, loC: S.loC && !lo.inf, hiC: S.hiC && !hi.inf };
+  // Returns false (and shows why) when the inputs don't make a problem.
+  function solve() {
+    const err = $('#error');
+    for (const i of $$('#rows input')) i.classList.remove('bad');
+    try {
+      built = mod.build(state, makeReader(state));
+    } catch (e) {
+      if (!e.key) console.error(e);
+      err.textContent = e.message;
+      const bad = $(`#rows input[data-key="${e.key}"]`);
+      if (bad) bad.classList.add('bad');
+      return false;
+    }
+    err.textContent = '';
+    R = built.R;
+    return true;
   }
 
   function rebuild() {
-    const err = $('#error');
-    for (const i of $$('.set-row input')) i.classList.remove('bad');
-    let newP;
-    try {
-      newP = { A: parseSet('A'), B: parseSet('B'), rel: state.rel };
-    } catch (e) {
-      err.textContent = e.message;
-      for (const row of $$('.set-row')) {
-        for (const inp of row.querySelectorAll('input')) {
-          try {
-            Solver.parseEndpoint(inp.value);
-          } catch {
-            inp.classList.add('bad');
-          }
-        }
-      }
-      return;
-    }
-    err.textContent = '';
+    if (!solve()) return;
     cancelWalk();
-    if (tween) {
-      tween.resolve();
-      tween = null;
-    }
-    P = newP;
-    R = Solver.solve(P);
-    scene.setProblem(P, R);
+    stopTween();
+    scene.setProblem(built.view, R);
 
     slider.min = scene.mMin;
     slider.max = scene.mMax;
@@ -176,22 +188,15 @@
     renderAnswer();
   }
 
-  const setText = (S) => `${S.loC ? '[' : '('}${epStr(S.lo)}; ${epStr(S.hi)}${S.hiC ? ']' : ')'}`;
-
   function renderStatement() {
-    const el = $('#statement');
-    el.innerHTML = t('stmt', {
-      A: `<span class="A">A = ${setText(P.A)}</span>`,
-      B: `<span class="B">B = ${setText(P.B)}</span>`,
-      rel: `<span class="rel">${R.relSym}</span>`,
-      words: R.relWords,
-    });
-    el.classList.remove('pop');
-    void el.offsetWidth;
-    el.classList.add('pop');
+    const box = $('#statement');
+    box.innerHTML = built.statement;
+    box.classList.remove('pop');
+    void box.offsetWidth;
+    box.classList.add('pop');
   }
 
-  function stepHTML(atom, idx, color, tag, delay) {
+  function stepHTML(atom, idx, color, delay) {
     const lines = atom.lines.map((l, i) => {
       const last = i === atom.lines.length - 1;
       return `${i ? '<span class="arrow">⇔</span>' : ''}<span class="${last && i ? 'res' : ''}">${l}</span>`;
@@ -199,52 +204,41 @@
     if (atom.flipped) lines.push(`<span class="note">${t('steps.flip')}</span>`);
     return `
       <div class="step" data-i="${idx}" style="--c:${color}; animation-delay:${delay}ms">
-        <div class="step-head"><span class="tag">${tag}</span><span class="say">${atom.say}</span><span class="live"></span></div>
-        ${atom.kind === 'condition' ? `<div class="compare">${atom.compare}</div>` : ''}
+        <div class="step-head"><span class="tag">${atom.tag}</span><span class="say">${atom.say}</span><span class="live"></span></div>
+        ${atom.compare && atom.kind === 'condition' ? `<div class="compare">${atom.compare}</div>` : ''}
         <div class="math">${lines.join('')}</div>
-        <div class="why">${atom.why}</div>
+        ${atom.why ? `<div class="why">${atom.why}</div>` : ''}
       </div>`;
   }
 
   function renderSteps() {
-    const nV = R.validity.length;
-    const parts = [];
-    const need = t(R.combine === 'and' ? 'steps.needAll' : 'steps.needOne');
-    parts.push(`<div class="intro">${t('steps.intro', { rel: R.relSym, words: R.relWords, need })}</div>`);
-    scene.tracks.forEach((t, i) => {
-      const tag = t.atom.kind === 'validity' ? 'V' : circled(i - nV);
-      // CSS variables (not t.color) so the cards follow theme changes without re-rendering
-      const color = t.atom.kind === 'validity' ? 'var(--validity)' : `var(--atom-${(i - nV) % 4})`;
-      parts.push(stepHTML(t.atom, i, color, tag, i * 120));
-    });
-
-    const tags = R.conditions.map((_, i) => circled(i));
-    const combineText = R.combine === 'and'
-      ? t('steps.combineAnd', { tags: tags.join(` ${t('word.and')} `) })
-      : t('steps.combineOr', { tags: tags.join(` ${t('word.or')} `) });
-    const vText = nV ? `<div class="why">${t('steps.combineV')}</div>` : '';
+    // CSS variables (not track.color) so the cards follow theme changes without re-rendering
+    const parts = [`<div class="intro">${built.intro}</div>`];
+    scene.tracks.forEach((tr, i) => parts.push(stepHTML(tr.atom, i, tr.colorVar, i * 120)));
     parts.push(`
       <div class="step combine" data-i="answer" style="animation-delay:${scene.tracks.length * 120}ms">
         <div class="step-head"><span class="tag">✓</span><span class="say">${t('steps.combine')}</span><span class="live"></span></div>
-        <div class="why">${combineText}: <span style="font-family:var(--mono);color:var(--strong)">${setStr(R.condSet)}</span></div>
-        ${vText}
+        <div class="why">${built.combine}: <span style="font-family:var(--mono);color:var(--strong)">${setStr(R.condSet)}</span></div>
+        ${built.combineNote ? `<div class="why">${built.combineNote}</div>` : ''}
       </div>`);
     $('#steps').innerHTML = parts.join('');
+    liveKey = '';
 
-    for (const el of $$('.step')) {
-      const key = el.dataset.i === 'answer' ? 'answer' : +el.dataset.i;
-      el.addEventListener('mouseenter', () => {
+    for (const card of $$('.step')) {
+      const key = card.dataset.i === 'answer' ? 'answer' : +card.dataset.i;
+      card.addEventListener('mouseenter', () => {
         if (!walking()) scene.focus = key;
       });
-      el.addEventListener('mouseleave', () => {
+      card.addEventListener('mouseleave', () => {
         if (!walking()) scene.focus = null;
       });
-      el.addEventListener('click', () => {
+      card.addEventListener('click', () => {
         cancelWalk();
         stopPlay();
         scene.focus = key;
-        const target = key === 'answer' ? insidePoint(R.solution) : scene.tracks[key].atom.bound;
-        if (target !== undefined && target !== null) tweenTo(target, 0.9);
+        const atom = key === 'answer' ? null : scene.tracks[key].atom;
+        const target = !atom ? insidePoint(R.solution) : atom.bound !== undefined ? atom.bound : insidePoint(atom.set);
+        if (target !== null) tweenTo(clampM(target), 0.9);
       });
     }
   }
@@ -309,6 +303,11 @@
     });
   }
 
+  function stopTween() {
+    if (tween) tween.resolve();
+    tween = null;
+  }
+
   function stopPlay() {
     playing = false;
     $('#play').textContent = '▶';
@@ -317,10 +316,7 @@
 
   function startPlay() {
     cancelWalk();
-    if (tween) {
-      tween.resolve();
-      tween = null;
-    }
+    stopTween();
     playing = true;
     const u = clamp01((scene.m - scene.mMin) / (scene.mMax - scene.mMin));
     phase = Math.acos(1 - 2 * u);
@@ -355,7 +351,7 @@
   let liveKey = '';
   function updateLive() {
     if (!revealed) return;
-    const marks = scene.tracks.map((t) => Solver.contains(t.atom.set, scene.m));
+    const marks = scene.tracks.map((tr) => Solver.contains(tr.atom.set, scene.m));
     marks.push(Solver.contains(R.solution, scene.m));
     const key = marks.join() + scene.focus;
     if (key === liveKey) return;
@@ -386,11 +382,11 @@
   slider.addEventListener('input', () => {
     cancelWalk();
     stopPlay();
-    if (tween) {
-      tween.resolve();
-      tween = null;
-    }
-    scene.targetM = +slider.value;
+    stopTween();
+    // snap to a key value when close, so single-point answers can be reached by dragging
+    const v = +slider.value;
+    const near = R.criticals.find((c) => Math.abs(c - v) < (scene.mMax - scene.mMin) / 250);
+    scene.targetM = near ?? v;
   });
 
   $('#play').addEventListener('click', () => (playing ? stopPlay() : startPlay()));
@@ -398,7 +394,7 @@
   $('#walk').addEventListener('click', walkthrough);
 
   window.addEventListener('keydown', (e) => {
-    if (e.target.matches('input:not([type=range]), select')) return;
+    if (e.target.matches('input:not([type=range]), select') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space') {
       e.preventDefault();
       playing ? stopPlay() : startPlay();
@@ -438,33 +434,43 @@
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const span = scene.mMax - scene.mMin;
 
+    const seen = [];
     for (let i = 0; i < scene.tracks.length && alive(); i++) {
       const atom = scene.tracks[i].atom;
       scene.focus = i;
-      const el = document.querySelector(`.step[data-i="${i}"]`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      if (atom.bound === undefined) {
-        await wait(1800);
+      const card = document.querySelector(`.step[data-i="${i}"]`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const d = Math.max(1, span * 0.14);
+      // every boundary of this condition not visited yet, approached from the failing side
+      const bounds = atom.bound !== undefined ? [atom.bound] : atom.set.flatMap((iv) => [iv.lo, iv.hi])
+        .filter((x) => Number.isFinite(x) && !seen.some((y) => Math.abs(x - y) < 1e-6) && seen.push(x));
+      if (!bounds.length) {
+        const inside = insidePoint(atom.set);
+        if (inside !== null) await tweenTo(clampM(inside), 1.0);
+        await wait(1500);
         continue;
       }
-      // start on the failing side, stop on the boundary, then step into the passing side
-      const passDir = atom.dir === '<' || atom.dir === '<=' ? -1 : 1;
-      const d = Math.max(1, span * 0.14);
-      await tweenTo(clampM(atom.bound - passDir * d), 1.1);
-      if (!alive()) break;
-      await wait(450);
-      await tweenTo(atom.bound, 1.0);
-      if (!alive()) break;
-      await wait(1300);
-      await tweenTo(clampM(atom.bound + passDir * d), 1.0);
-      if (!alive()) break;
-      await wait(700);
+      for (const bound of bounds) {
+        if (!alive()) break;
+        const passDir = atom.dir
+          ? (atom.dir === '<' || atom.dir === '<=' ? -1 : 1)
+          : (Solver.contains(atom.set, bound + 0.01) ? 1 : -1);
+        await tweenTo(clampM(bound - passDir * d), 1.1);
+        if (!alive()) break;
+        await wait(450);
+        await tweenTo(bound, 1.0);
+        if (!alive()) break;
+        await wait(1300);
+        await tweenTo(clampM(bound + passDir * d), 1.0);
+        if (!alive()) break;
+        await wait(700);
+      }
     }
     if (!alive()) return;
 
     scene.focus = 'answer';
-    const el = document.querySelector('.step[data-i="answer"]');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const card = document.querySelector('.step[data-i="answer"]');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     const target = insidePoint(R.solution);
     if (target !== null) await tweenTo(clampM(target), 1.2);
     if (!alive()) return;
@@ -481,6 +487,66 @@
 
   const clampM = (m) => Math.max(scene.mMin, Math.min(scene.mMax, m));
 
+  // ---------- modules ----------
+
+  const tabs = $('#tabs');
+
+  function buildTabs() {
+    tabs.innerHTML = '';
+    tabs.setAttribute('aria-label', t('modules.label'));
+    // one row per topic
+    for (const group of ['basics', 'algebra', 'calculus', 'geometry']) {
+      const line = el('div', 'tab-row');
+      line.append(el('span', 'tab-group', t('group.' + group)));
+      for (const m of Modules.filter((m) => m.group === group)) {
+        const a = el('a', m === mod ? 'tab active' : 'tab', t('nav.' + m.id));
+        a.href = '#' + m.id;
+        if (m === mod) a.setAttribute('aria-current', 'page');
+        line.append(a);
+      }
+      tabs.append(line);
+    }
+  }
+
+  // Everything around the canvas that depends on the module and language.
+  function renderChrome() {
+    buildTabs();
+    $('.tagline').innerHTML = t('tagline.' + mod.id);
+    $('#hint').innerHTML = t(mod.hint);
+    $('#find').textContent = t(mod.findTitle);
+    $('#legend').hidden = !mod.brackets;
+    for (const b of $$('#rows .br')) b.title = t('build.bracketTitle');
+    fillPresets();
+    buildRels();
+  }
+
+  // The URL is #module, or #module/n to open its n-th example (links from the home page).
+  function openModule() {
+    const [id, index] = location.hash.slice(1).split('/');
+    const next = Modules.find((m) => m.id === id) || Modules[0];
+    const preset = next.presets[index];
+    if (next === mod && !preset) return;
+    cancelWalk();
+    stopPlay();
+    stopTween();
+    clearTimeout(inputTimer);
+    mod = next;
+    if (preset) mod.saved = { state: { ...preset.state }, preset: index };
+    else if (!mod.saved) mod.saved = { state: { ...mod.presets[0].state }, preset: '0' };
+    state = mod.saved.state;
+    sel.innerHTML = '';
+    buildRows();
+    renderChrome();
+    sel.value = mod.saved.preset;
+    syncInputs();
+    rebuild();
+  }
+
+  window.addEventListener('hashchange', () => {
+    if (mod) mod.saved.preset = sel.value;
+    openModule();
+  });
+
   // ---------- language ----------
 
   const langBox = $('#lang');
@@ -496,24 +562,21 @@
   I18n.onChange(() => {
     syncLangSwitch();
     I18n.applyStatic(document);
-    fillPresets();
+    renderChrome();
     $('#walk').textContent = t(walkActive ? 'btn.stop' : 'btn.walk');
     $('#reveal').textContent = t(revealed ? 'btn.revealed' : 'btn.reveal');
-    if ($('#error').textContent) {
-      rebuild(); // re-raises the parse error in the new language
-    } else if (P) {
-      R = Solver.solve(P);
+    // on a parse error this only re-raises the message in the new language
+    if (solve()) {
       scene.setText(R);
       renderStatement();
       renderSteps();
       renderAnswer();
       if (revealed) renderChips();
-      liveKey = '';
     }
-    for (const el of $$('.builder, .explain .panel, .controls')) {
-      el.classList.remove('relang');
-      void el.offsetWidth;
-      el.classList.add('relang');
+    for (const node of $$('.builder, .explain .panel, .controls')) {
+      node.classList.remove('relang');
+      void node.offsetWidth;
+      node.classList.add('relang');
     }
   });
 
@@ -522,5 +585,5 @@
   syncLangSwitch();
   I18n.applyStatic(document);
   $('#walk').textContent = t('btn.walk');
-  loadPreset(PRESETS[0]);
+  openModule();
 })();

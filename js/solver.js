@@ -23,7 +23,26 @@
         return (ni < 0 ? '−' : '') + body;
       }
     }
-    return (x < 0 ? '−' : '') + String(+Math.abs(x).toFixed(3));
+    return surd(x) || (x < 0 ? '−' : '') + String(+Math.abs(x).toFixed(3));
+  }
+
+  // (p ± q√r)/d with small integers, so irrational boundaries stay exact on screen.
+  function surd(x) {
+    for (let d = 1; d <= 6; d++) {
+      for (const r of [2, 3, 5, 6, 7, 10, 11, 13, 14, 15, 17, 19, 21]) {
+        for (let q = 1; q <= 12; q++) {
+          for (const sg of [1, -1]) {
+            const p = x * d - sg * q * Math.sqrt(r);
+            if (Math.abs(p - Math.round(p)) > 1e-7 || Math.abs(p) > 60) continue;
+            const pi = Math.round(p);
+            const root = `${q === 1 ? '' : q}√${r}`;
+            const head = pi ? `${pi < 0 ? '−' : ''}${Math.abs(pi)} ${sg > 0 ? '+' : '−'} ${root}` : `${sg < 0 ? '−' : ''}${root}`;
+            return d === 1 ? head : pi ? `(${head})/${d}` : `${head}/${d}`;
+          }
+        }
+      }
+    }
+    return null;
   }
 
   function linStr(a, b) {

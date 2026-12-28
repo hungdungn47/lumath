@@ -1,5 +1,5 @@
-// Canvas scene: the x number line with sets A and B on top, the m-axis with
-// condition tracks below, plus all particle effects.
+// Canvas shell shared by every module: status line, the m-axis with condition
+// tracks, plot helpers and particle effects.
 (function () {
   'use strict';
 
@@ -108,13 +108,14 @@
 
     // ---------- setup ----------
 
-    setProblem(P, R) {
-      this.P = P;
+    // view draws the problem-specific picture above the m-axis (see js/modules/).
+    setProblem(view, R) {
+      this.view = view;
       this.R = R;
-      this.tracks = [...R.validity, ...R.conditions].map((atom) => ({ atom }));
+      this.tracks = R.atoms.map((atom) => ({ atom }));
       this.recolor();
 
-      const cr = R.criticals;
+      const cr = view.mRange || R.criticals;
       if (cr.length) {
         const lo = cr[0];
         const hi = cr[cr.length - 1];
@@ -126,44 +127,29 @@
         this.mMax = 6;
       }
 
-      const xs = [];
-      for (let i = 0; i <= 60; i++) {
-        const m = lerp(this.mMin, this.mMax, i / 60);
-        for (const e of [P.A.lo, P.A.hi, P.B.lo, P.B.hi]) if (!e.inf) xs.push(e.a * m + e.b);
-      }
-      let xMin = Math.min(...xs);
-      let xMax = Math.max(...xs);
-      if (xMax - xMin < 4) {
-        const c = (xMin + xMax) / 2;
-        xMin = c - 2;
-        xMax = c + 2;
-      }
-      const pad = (xMax - xMin) * 0.06;
-      this.xMin = xMin - pad;
-      this.xMax = xMax + pad;
-
       this.paint = new Int8Array(PAINT_N);
       this.prevPaintM = null;
       this.truth = null;
-      this.trail = [];
       this.revealed = false;
       this.revealT = 0;
       this.focus = null;
       this.resize();
+      if (view.setup) view.setup(this);
     }
 
     recolor() {
-      const nV = this.R.validity.length;
-      this.tracks.forEach((tr, i) => {
-        tr.color = i < nV ? C.validity : C.atoms[(i - nV) % C.atoms.length];
+      let n = 0;
+      this.tracks.forEach((tr) => {
+        const v = tr.atom.kind === 'validity';
+        tr.colorVar = v ? 'var(--validity)' : `var(--atom-${n % 4})`;
+        tr.color = v ? C.validity : C.atoms[n++ % C.atoms.length];
       });
     }
 
     // Same problem, freshly translated solver output (language switch).
     setText(R) {
       this.R = R;
-      const atoms = [...R.validity, ...R.conditions];
-      this.tracks.forEach((tr, i) => (tr.atom = atoms[i]));
+      this.tracks.forEach((tr, i) => (tr.atom = R.atoms[i]));
     }
 
     reveal(on = true) {
@@ -175,15 +161,8 @@
       const parent = this.cv.parentElement;
       const W = parent.clientWidth;
       const nTracks = this.tracks ? this.tracks.length + 1 : 3;
-      this.L = {
-        rowA: 104,
-        rowB: 164,
-        axis: 226,
-        divider: 292,
-        mHead: 322,
-        tracksTop: 346,
-        trackH: 44,
-      };
+      const top = this.view ? this.view.height : 292;
+      this.L = { ...(this.view && this.view.rows), divider: top, mHead: top + 30, tracksTop: top + 54, trackH: 44 };
       this.L.mAxis = this.L.tracksTop + nTracks * this.L.trackH + 18;
       const H = this.L.mAxis + 58;
       const dpr = window.devicePixelRatio || 1;
@@ -215,7 +194,7 @@
     step(dt) {
       this.time += dt;
       if (this.onTick) this.onTick(dt);
-      if (!this.P) return;
+      if (!this.view) return;
 
       const k = 1 - Math.exp(-dt * 11);
       this.m += (this.targetM - this.m) * k;
@@ -229,30 +208,7 @@
       if (this.truth !== null && truth !== this.truth) this.celebrate(truth);
       this.truth = truth;
 
-      // trail of A
-      const a = this.setAt('A');
-      const p1 = this.xPx(a.lo);
-      const p2 = this.xPx(a.hi);
-      const lastT = this.trail[this.trail.length - 1];
-      if (!lastT || Math.abs(lastT.p1 - p1) > 0.6 || Math.abs(lastT.p2 - p2) > 0.6) {
-        this.trail.push({ p1, p2 });
-        if (this.trail.length > 14) this.trail.shift();
-      } else if (this.trail.length) this.trail.shift();
-
-      // sparks rising from A ∩ B
-      const I = this.intersection();
-      if (I) {
-        const q1 = clamp(this.xPx(I.lo), 0, this.W);
-        const q2 = clamp(this.xPx(I.hi), 0, this.W);
-        const rate = clamp((q2 - q1) / 14, 0.6, 7) * dt * 60;
-        for (let i = 0; i < rate; i++) {
-          if (Math.random() > rate - i) break;
-          this.spawn({
-            x: rand(q1, q2), y: this.L.axis, vx: rand(-14, 14), vy: rand(-70, -25),
-            life: rand(0.6, 1.4), size: rand(0.8, 2.4), color: C.inter, drag: 0.98, g: -10,
-          });
-        }
-      }
+      if (this.view.step) this.view.step(this, dt);
 
       // ambient glints along the answer track once revealed
       if (this.revealT > 0.95) {
@@ -293,9 +249,8 @@
 
     celebrate(truth) {
       const color = truth ? C.yes : C.no;
-      const a = this.setAt('A');
-      const cx = clamp((this.xPx(a.lo) + this.xPx(a.hi)) / 2, 30, this.W - 30);
-      this.burst(cx, this.L.rowA, color, truth ? 70 : 30, truth ? 300 : 180);
+      const [cx, cy] = this.view.focusPoint(this);
+      this.burst(cx, cy, color, truth ? 70 : 30, truth ? 300 : 180);
       this.burst(this.mPx(this.m), this.L.mAxis, color, truth ? 50 : 24, truth ? 240 : 150);
       if (this.onTruthChange) this.onTruthChange(truth);
     }
@@ -312,19 +267,6 @@
       this.prevPaintM = this.m;
     }
 
-    setAt(name) {
-      const S = this.P[name];
-      return { lo: Solver.evalEp(S.lo, this.m), hi: Solver.evalEp(S.hi, this.m), loC: S.loC, hiC: S.hiC };
-    }
-
-    intersection() {
-      const a = this.setAt('A');
-      const b = this.setAt('B');
-      if (a.lo > a.hi || b.lo > b.hi) return null;
-      const I = Solver.intersect([a], [b]);
-      return I.length ? I[0] : null;
-    }
-
     answerY() {
       return this.L.tracksTop + this.tracks.length * this.L.trackH + 26;
     }
@@ -334,8 +276,8 @@
     draw() {
       const ctx = this.ctx;
       ctx.clearRect(0, 0, this.W, this.H);
-      if (!this.P) return;
-      this.drawTop();
+      if (!this.view) return;
+      this.view.draw(this);
       this.drawStatus();
       this.drawMSection();
       this.drawParticles();
@@ -373,275 +315,6 @@
       return w;
     }
 
-    drawTop() {
-      const ctx = this.ctx;
-      const { axis } = this.L;
-
-      // axis with ticks
-      ctx.strokeStyle = rgba(C.axis, 0.55);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(8, axis);
-      ctx.lineTo(this.W - 8, axis);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(this.W - 8, axis);
-      ctx.lineTo(this.W - 16, axis - 5);
-      ctx.moveTo(this.W - 8, axis);
-      ctx.lineTo(this.W - 16, axis + 5);
-      ctx.stroke();
-      this.text('x', this.W - 12, axis - 16, { color: C.dim, size: 13, align: 'center', font: MONO });
-
-      const step = niceStep(this.xMax - this.xMin, this.W < 520 ? 7 : 14);
-      for (let v = Math.ceil(this.xMin / step) * step; v <= this.xMax; v += step) {
-        const px = this.xPx(v);
-        ctx.strokeStyle = rgba(C.axis, 0.35);
-        ctx.beginPath();
-        ctx.moveTo(px, axis - 4);
-        ctx.lineTo(px, axis + 4);
-        ctx.stroke();
-        this.text(dec(v), px, axis + 16, { color: C.dim, size: 11, align: 'center', font: MONO });
-      }
-
-      // intersection glow on the axis
-      const I = this.intersection();
-      if (I) {
-        const q1 = this.xPx(I.lo);
-        const q2 = this.xPx(I.hi);
-        const pulse = 0.75 + 0.25 * Math.sin(this.time * 5);
-        ctx.save();
-        ctx.shadowColor = C.inter;
-        ctx.shadowBlur = 22 * pulse;
-        ctx.strokeStyle = C.inter;
-        ctx.lineWidth = 6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(clamp(q1, -10, this.W + 10), axis);
-        ctx.lineTo(clamp(q2, -10, this.W + 10), axis);
-        ctx.stroke();
-        ctx.restore();
-        const mid = clamp((clamp(q1, 0, this.W) + clamp(q2, 0, this.W)) / 2, 40, this.W - 40);
-        this.text('A ∩ B', mid, axis - 16, { color: C.inter, size: 12, weight: 700, align: 'center', glow: 10 });
-      }
-
-      // focus highlight (drawn under the bands)
-      const ft = typeof this.focus === 'number' ? this.tracks[this.focus] : null;
-      if (ft) {
-        const holds = Solver.contains(ft.atom.set, this.m);
-        const col = holds ? C.yes : C.no;
-        for (const ref of ft.atom.refs) {
-          const S = this.setAt(ref[0]);
-          const v = S[ref.slice(2)];
-          if (!Number.isFinite(v)) continue;
-          const px = this.xPx(v);
-          const g = ctx.createLinearGradient(0, this.L.rowA - 40, 0, axis);
-          g.addColorStop(0, rgba(ft.color, 0));
-          g.addColorStop(1, rgba(ft.color, 0.28));
-          ctx.fillStyle = g;
-          ctx.fillRect(px - 9, this.L.rowA - 40, 18, axis - this.L.rowA + 40);
-          const r = 11 + 3 * Math.sin(this.time * 6);
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2;
-          ctx.shadowColor = col;
-          ctx.shadowBlur = 14;
-          ctx.beginPath();
-          ctx.arc(px, axis, r, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-        }
-      }
-
-      // ghost trail of A
-      this.trail.forEach((t, i) => {
-        const a = (i / this.trail.length) * 0.07;
-        if (t.p2 > t.p1) {
-          ctx.fillStyle = rgba(C.A, a);
-          ctx.beginPath();
-          ctx.roundRect(t.p1, this.L.rowA - 13, t.p2 - t.p1, 26, 8);
-          ctx.fill();
-        }
-      });
-
-      this.drawBand('B', this.L.rowB);
-      this.drawBand('A', this.L.rowA);
-
-      // touching endpoints flash
-      const a = this.setAt('A');
-      const b = this.setAt('B');
-      const tol = (this.xMax - this.xMin) * 0.0015;
-      for (const [va, ca] of [[a.lo, a.loC], [a.hi, a.hiC]]) {
-        for (const [vb, cb] of [[b.lo, b.loC], [b.hi, b.hiC]]) {
-          if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < tol) {
-            const px = this.xPx(va);
-            const shared = ca && cb;
-            this.text(t(shared ? 'scene.touchShared' : 'scene.touchNot'), clamp(px, 90, this.W - 90), axis + 56, {
-              color: shared ? C.inter : C.no, size: 11, weight: 600, align: 'center', glow: 8,
-            });
-          }
-        }
-      }
-    }
-
-    drawBand(name, y) {
-      const ctx = this.ctx;
-      const color = C[name];
-      const S = this.setAt(name);
-      const P = this.P[name];
-      const { axis } = this.L;
-      const p1 = this.xPx(S.lo);
-      const p2 = this.xPx(S.hi);
-      const h = 26;
-
-      // set name + current value
-      const valueStr = `${name} = ${S.loC ? '[' : '('}${Number.isFinite(S.lo) ? dec(S.lo) : '−∞'}; ${Number.isFinite(S.hi) ? dec(S.hi) : '+∞'}${S.hiC ? ']' : ')'}`;
-
-      if (S.lo > S.hi || (S.lo === S.hi && !(S.loC && S.hiC))) {
-        // empty set at this m
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = rgba(C.no, 0.8);
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(Math.min(p1, p2), y - h / 2, Math.abs(p2 - p1) || 2, h, 8);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        this.text(t('scene.empty', { name }), clamp((p1 + p2) / 2, 140, this.W - 140), y, { color: C.no, size: 12, weight: 600, align: 'center', glow: 6 });
-        this.text(name, 14, y, { color, size: 18, weight: 700, glow: 12 });
-        return;
-      }
-
-      // drop lines to the axis
-      ctx.setLineDash([3, 5]);
-      ctx.strokeStyle = rgba(color, 0.45);
-      ctx.lineWidth = 1;
-      for (const p of [p1, p2]) {
-        if (p < 0 || p > this.W) continue;
-        ctx.beginPath();
-        ctx.moveTo(p, y + h / 2);
-        ctx.lineTo(p, axis);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      // body
-      const L = clamp(p1, -30, this.W + 30);
-      const R = clamp(p2, -30, this.W + 30);
-      const g = ctx.createLinearGradient(L, 0, R, 0);
-      const span = Math.max(R - L, 1);
-      g.addColorStop(0, rgba(color, S.lo === -Infinity ? 0 : 0.42));
-      g.addColorStop(Math.min(0.5, 60 / span), rgba(color, 0.3));
-      g.addColorStop(Math.max(0.5, 1 - 60 / span), rgba(color, 0.3));
-      g.addColorStop(1, rgba(color, S.hi === Infinity ? 0 : 0.42));
-      ctx.save();
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.roundRect(L, y - h / 2, R - L, h, 7);
-      ctx.fill();
-      ctx.restore();
-      // shimmering highlight sweeping across the band
-      const sx = L + ((this.time * 0.35 + (name === 'A' ? 0 : 0.5)) % 1) * (R - L);
-      const sg = ctx.createLinearGradient(sx - 40, 0, sx + 40, 0);
-      sg.addColorStop(0, rgba('#ffffff', 0));
-      sg.addColorStop(0.5, rgba('#ffffff', 0.13));
-      sg.addColorStop(1, rgba('#ffffff', 0));
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(L, y - h / 2, R - L, h, 7);
-      ctx.clip();
-      ctx.fillStyle = sg;
-      ctx.fillRect(sx - 40, y - h / 2, 80, h);
-      ctx.restore();
-
-      // brackets / infinity arrows
-      this.bracket(p1, y, 'L', S.loC, color, S.lo === -Infinity);
-      this.bracket(p2, y, 'R', S.hiC, color, S.hi === Infinity);
-
-      // endpoint dots on the axis
-      for (const [p, closed] of [[p1, S.loC], [p2, S.hiC]]) {
-        if (p < 0 || p > this.W) continue;
-        ctx.beginPath();
-        ctx.arc(p, axis, 5, 0, Math.PI * 2);
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = closed ? color : C.hole;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      // endpoint labels (A above its band, B below its band)
-      const labelY = name === 'A' ? y - 28 : this.L.axis + 36;
-      const labels = [];
-      for (const [e, v, p] of [[P.lo, S.lo, p1], [P.hi, S.hi, p2]]) {
-        if (e.inf) continue;
-        const str = e.a === 0 ? dec(v) : `${Solver.linStr(e.a, e.b)} = ${dec(v)}`;
-        ctx.font = `600 12px ${MONO}`;
-        labels.push({ str, p, w: ctx.measureText(str).width });
-      }
-      if (labels.length === 2) {
-        const [l1, l2] = labels;
-        const need = (l1.w + l2.w) / 2 + 10;
-        if (l2.p - l1.p < need) {
-          const c = (l1.p + l2.p) / 2;
-          l1.p = c - need / 2;
-          l2.p = c + need / 2;
-        }
-      }
-      for (const l of labels) {
-        this.text(l.str, clamp(l.p, l.w / 2 + 4, this.W - l.w / 2 - 4), labelY, { color, size: 12, weight: 600, align: 'center', font: MONO, glow: name === 'B' ? 6 : 0 });
-      }
-
-      // set name at the far left, current interval near it
-      this.text(name, 14, y, { color, size: 18, weight: 700, glow: 12 });
-      if (name === 'A' || this.W > 700) {
-        const nameY = name === 'A' ? y - 52 : y + 50;
-        const valX = clamp((clamp(p1, 0, this.W) + clamp(p2, 0, this.W)) / 2, 80, this.W - 80);
-        if (name === 'A') this.text(valueStr, valX, nameY, { color: rgba(color, 0.75), size: 12, weight: 500, align: 'center', font: MONO });
-      }
-    }
-
-    bracket(x, y, side, closed, color, infinite) {
-      const ctx = this.ctx;
-      if (infinite) {
-        const ax = side === 'L' ? 14 : this.W - 14;
-        const s = side === 'L' ? -1 : 1;
-        this.text(side === 'L' ? '−∞' : '+∞', ax - s * 4, y - 22, { color, size: 12, weight: 600, align: 'center', font: MONO });
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(ax - s * 10, y - 6);
-        ctx.lineTo(ax, y);
-        ctx.lineTo(ax - s * 10, y + 6);
-        ctx.stroke();
-        return;
-      }
-      if (x < -10 || x > this.W + 10) return;
-      const h = 40;
-      const s = side === 'L' ? 1 : -1;
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      if (closed) {
-        ctx.moveTo(x + s * 8, y - h / 2);
-        ctx.lineTo(x, y - h / 2);
-        ctx.lineTo(x, y + h / 2);
-        ctx.lineTo(x + s * 8, y + h / 2);
-      } else {
-        ctx.moveTo(x + s * 9, y - h / 2);
-        ctx.quadraticCurveTo(x - s * 7, y, x + s * 9, y + h / 2);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
     drawStatus() {
       const ok = this.truth;
       const col = ok ? C.yes : C.no;
@@ -651,10 +324,111 @@
       this.text(`m = ${dec(this.m)}`, this.W - 16, 30, { color: C.strong, size: 20, weight: 700, align: 'right', font: MONO, glow: 14 });
 
       const ft = typeof this.focus === 'number' ? this.tracks[this.focus] : null;
-      if (ft && this.W > 560) {
+      if (ft && this.W > 700) {
         const holds = Solver.contains(ft.atom.set, this.m);
-        this.pill(this.W / 2 + 40, 30, `${ft.atom.lines[0]}   ${holds ? '✓' : '✗'}`, ft.color, { size: 13 });
+        this.pill(this.W / 2 + 70, 30, `${ft.atom.lines[0]}   ${holds ? '✓' : '✗'}`, ft.color, { size: 13 });
       }
+    }
+
+    // World-coordinate plot inside a pixel box; drawing is clipped to the box.
+    plot(box, xr, yr, { equal = false, xLabel = 'x', yLabel = 'y', xFmt = dec, xStep } = {}) {
+      const ctx = this.ctx;
+      let [x0, x1] = xr;
+      let [y0, y1] = yr;
+      if (equal) {
+        const u = Math.max((x1 - x0) / box.w, (y1 - y0) / box.h);
+        const cx = (x0 + x1) / 2;
+        const cy = (y0 + y1) / 2;
+        [x0, x1] = [cx - (u * box.w) / 2, cx + (u * box.w) / 2];
+        [y0, y1] = [cy - (u * box.h) / 2, cy + (u * box.h) / 2];
+      }
+      const X = (x) => box.x + ((x - x0) / (x1 - x0)) * box.w;
+      const Y = (y) => box.y + box.h - ((y - y0) / (y1 - y0)) * box.h;
+      const inside = (f) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(box.x, box.y - 2, box.w, box.h + 4);
+        ctx.clip();
+        f();
+        ctx.restore();
+      };
+      const line = (ax, ay, bx, by, color, { width = 1.5, dash = [], glow = 0 } = {}) =>
+        inside(() => {
+          ctx.setLineDash(dash);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = glow;
+          ctx.beginPath();
+          ctx.moveTo(X(ax), Y(ay));
+          ctx.lineTo(X(bx), Y(by));
+          ctx.stroke();
+        });
+      // colorAt may change along the curve (e.g. red where a condition fails)
+      const curve = (f, colorAt, { width = 3, glow = 12, from = x0, to = x1 } = {}) =>
+        inside(() => {
+          ctx.lineWidth = width;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.shadowBlur = glow;
+          const N = Math.max(120, Math.round(box.w / 2));
+          let color = null;
+          let prev = null;
+          for (let i = 0; i <= N; i++) {
+            const x = from + ((to - from) * i) / N;
+            const py = clamp(Y(f(x)), box.y - 4000, box.y + 4000);
+            const next = colorAt(x);
+            if (next !== color) {
+              if (color) ctx.stroke();
+              color = next;
+              ctx.strokeStyle = color;
+              ctx.shadowColor = color;
+              ctx.beginPath();
+              if (prev) ctx.moveTo(...prev);
+            }
+            ctx.lineTo(X(x), py);
+            prev = [X(x), py];
+          }
+          ctx.stroke();
+        });
+      const dot = (x, y, color, { r = 5, hollow = false } = {}) => {
+        if (x < x0 || x > x1 || y < y0 || y > y1) return;
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = hollow ? C.hole : color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(X(x), Y(y), r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+      const axes = () => {
+        const ax = clamp(0, y0, y1);
+        const ay = clamp(0, x0, x1);
+        const col = rgba(C.axis, 0.55);
+        line(x0, ax, x1, ax, col);
+        line(ay, y0, ay, y1, col);
+        const sx = xStep || niceStep(x1 - x0, box.w < 420 ? 6 : 12);
+        const sy = niceStep(y1 - y0, Math.max(3, box.h / 45));
+        for (let v = Math.ceil(x0 / sx) * sx; v <= x1; v += sx) {
+          line(v, y0, v, y1, rgba(C.axis, 0.09), { width: 1 });
+          if (Math.abs(v) > 1e-9 && X(v) > box.x + 12 && X(v) < box.x + box.w - 24) {
+            this.text(xFmt(v), X(v), clamp(Y(ax) + 12, box.y + 8, box.y + box.h - 6), { color: C.dim, size: 11, align: 'center', font: MONO });
+          }
+        }
+        for (let v = Math.ceil(y0 / sy) * sy; v <= y1; v += sy) {
+          line(x0, v, x1, v, rgba(C.axis, 0.09), { width: 1 });
+          if (Math.abs(v) > 1e-9 && Y(v) > box.y + 14 && Y(v) < box.y + box.h - 8) {
+            this.text(dec(v), clamp(X(ay) - 6, box.x + 26, box.x + box.w - 4), Y(v), { color: C.dim, size: 11, align: 'right', font: MONO });
+          }
+        }
+        this.text(xLabel, box.x + box.w - 4, Y(ax) - 12, { color: C.dim, size: 13, align: 'right', font: MONO });
+        this.text(yLabel, X(ay) + 8, box.y + 8, { color: C.dim, size: 13, font: MONO });
+      };
+      return { X, Y, x0, x1, y0, y1, box, line, curve, dot, axes, inside };
     }
 
     drawMSection() {
@@ -700,16 +474,7 @@
             ctx.fill();
           }
 
-          let label;
-          if (it.answer) {
-            const AND = t('scene.AND');
-            const conds = this.R.conditions.map((_, i) => circled(i)).join(` ${this.R.combine === 'and' ? AND : t('scene.OR')} `);
-            const v = this.R.validity.length ? ` ${AND} V` : '';
-            label = `${t('scene.answer')} = ${this.R.combine === 'or' && v ? '(' + conds + ')' : conds}${v}`;
-          } else {
-            const tag = it.atom.kind === 'validity' ? 'V' : circled(it.i - this.R.validity.length);
-            label = `${tag}  ${it.atom.result || it.atom.lines[it.atom.lines.length - 1]}`;
-          }
+          const label = it.answer ? `${t('scene.answer')} = ${this.R.answerExpr}` : `${it.atom.tag}  ${it.atom.label}`;
           this.text(label, x0 - 30 > 8 ? x0 - 30 : 8, y + 10, { color: it.color, size: 12, weight: 700, font: it.answer ? FONT : MONO, glow: 6 });
 
           // faint rail
@@ -900,11 +665,7 @@
     }
   }
 
-  function circled(i) {
-    return '①②③④⑤⑥'[i] || String(i + 1);
-  }
-
   window.Scene = Scene;
   window.SceneColors = C;
-  window.circled = circled;
+  window.SceneUtil = { rgba, clamp, dec, niceStep, FONT, MONO };
 })();

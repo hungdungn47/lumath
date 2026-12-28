@@ -2,7 +2,32 @@
 
 **Math, lit up.** Lumath is a growing set of animated visualizers for high-school math problems, the kind that are hard to picture in your head.
 
-The first module, **Intervals & sets** (*Khoảng & tập hợp*), handles "find all **m**" problems like:
+There are sixteen problem types, one tab each (the tab is kept in the URL, e.g. `#trig`):
+
+| Tab | Find all **m** such that… | Example |
+|---|---|---|
+| Intervals & sets (*Khoảng & tập hợp*) | two sets overlap, don't, or contain one another | A = [m − 1; m + 3], B = (−1; 5) |
+| Quadratic sign (*Dấu tam thức*) | ax² + bx + c keeps one sign for all x | x² − 2mx + m + 2 > 0 |
+| Counting roots (*Biện luận số nghiệm*) | an equation has exactly k roots | \|x² − 4x + 3\| = m |
+| Monotonicity (*Đơn điệu*) | a cubic rises or falls on ℝ or a half line | x³ − 3mx on (1; +∞) |
+| Line & circle (*Đường thẳng & đường tròn*) | a line cuts, touches or misses a circle | y = x + m, x² + y² = 8 |
+| Trig equations (*Lượng giác*) | sin ωx or cos ωx = f(m) has k roots on an interval | sin x = m on [0; π] |
+| Signs of roots (*Dấu của nghiệm*) | the two roots sit a given way around α | x² − 2mx + m + 2 = 0 |
+| Exponential (*PT mũ*) | it has exactly k roots | 4ˣ − 2m·2ˣ + m + 2 = 0 |
+| Radicals (*PT chứa căn*) | it has exactly k roots | √(2x + 3) = x + m |
+| Cubic extrema (*Cực trị bậc ba*) | the extrema exist or sit a given way | x³ − 3mx² + (3m + 6)x |
+| Quartic extrema (*Trùng phương*) | there are one or three extrema | x⁴ − 2mx² + 1 |
+| Max & min (*GTLN & GTNN*) | the max or min on [p; q] meets a bound | x² − 2mx + 2 on [0; 2] |
+| Rational monotonicity (*Phân thức*) | (ax + b)/(cx + d) rises or falls | (mx + 4)/(x + m) |
+| Line & hyperbola (*Tương giao*) | they have a given number of common points | y = −x + m |
+| Two circles (*Hai đường tròn*) | they cut, touch, are apart or nested | J(m; 0) |
+| Line & ellipse (*Elip*) | a line cuts, touches or misses it | x²/4 + y² = 1 |
+
+The home page (`index.html`) lists every example as a searchable set of problems; clicking one opens `visualize.html`. A link such as `visualize.html#exp/1` opens the second example of that tab.
+
+Every tab has editable parameters, the same m slider, play button, walkthrough and m-axis answer.
+
+The intervals module in detail:
 
 > Given A = [m − 1; m + 3] and B = (−1; 5). Find all m such that A ∩ B ≠ ∅.
 
@@ -12,7 +37,7 @@ Drag m and watch A slide along the number line. The overlap with B glows, and an
 
 > 🇻🇳 **Lumath: Toán học, thắp sáng.** Bộ công cụ trực quan hóa các bài toán THPT. Phần đầu tiên dành cho các bài toán "tìm m" về khoảng, đoạn, giao, hợp và tập con. Giao diện mặc định là tiếng Việt; bấm **EN | VI** ở góc trên bên phải để đổi ngôn ngữ.
 
-## Features
+## Features (intervals)
 
 - **Four question types:** A ∩ B ≠ ∅ (overlap), A ∩ B = ∅ (no overlap), A ⊂ B, B ⊂ A.
 - **Any linear endpoints:** `m-1`, `2m+1`, `-m`, `m/2`, `(1/2)m`, plain numbers, `-inf` / `+inf`. B may depend on m too.
@@ -52,24 +77,34 @@ Any set whose endpoints move at different rates also gets the validity condition
 ## Project structure
 
 ```
-index.html          page layout
+index.html          home page: list of all example problems
+visualize.html      visualizer page
 css/style.css       styles
 js/theme.js         light / dark / system theme, loaded in <head> to avoid a flash
-js/i18n.js          English + Vietnamese dictionaries, t(key, params)
+js/i18n.js          translation helper + shared and interval strings
+js/i18n-modules.js  strings for the other problem types
+js/i18n-more.js     strings for the algebra, calculus and geometry types
 js/solver.js        parsing, inequality solving, interval-set algebra (also runs in Node)
-js/scene.js         canvas drawing: number line, m-axis tracks, particles
+js/problems.js      solvers for the other problem types (also runs in Node)
+js/problems-more.js solvers for the algebra, calculus and geometry types
+js/scene.js         canvas shell: status line, m-axis tracks, plot helpers, particles
+js/modules/         one file per problem type: inputs, presets, text and drawing
 js/background.js    animated starfield behind the page
-js/app.js           UI: problem builder, slider, play, walkthrough, step cards
-tests/              Node tests for the solver and translations
+js/catalog.js       the home page list
+js/reader.js        input parsing shared by both pages
+js/app.js           shared UI: tabs, problem builder, slider, play, walkthrough, step cards
+tests/              Node tests for the solvers and translations
 ```
 
 ## Tests
 
 ```bash
 node tests/solver.test.js   # 15 problems with known answers, plus parser checks
+node tests/problems.test.js # other problem types, checked against brute force
+node tests/modules.test.js  # every tab, example and question builds in both languages
 node tests/i18n.test.js     # dictionaries match, every used key exists, Vietnamese output
 ```
 
 ## Adding a language
 
-Add a new block next to `en` and `vi` in `js/i18n.js` and a button for it in the `#lang` switch in `index.html`. Any key you leave out falls back to English. `tests/i18n.test.js` currently compares only `en` and `vi`, so add the new language to its key check. (The sliding highlight needs a position rule for a third button, like the ones for `.switch-thumb` in `css/style.css`.)
+Add a new block next to `en` and `vi` in `js/i18n.js` (and in `js/i18n-modules.js`, extending `I18n.add`) and a button for it in the `#lang` switch in `index.html` and `visualize.html`. Any key you leave out falls back to English. `tests/i18n.test.js` currently compares only `en` and `vi`, so add the new language to its key check. (The sliding highlight needs a position rule for a third button, like the ones for `.switch-thumb` in `css/style.css`.)

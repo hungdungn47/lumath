@@ -131,18 +131,6 @@ body {
   90% { transform: rotate(180deg) scale(0.9); }
 }
 
-.module-chip {
-  align-self: center;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 4px 10px;
-  border-radius: 999px;
-  color: var(--A);
-  border: 1px solid color-mix(in srgb, var(--A) 40%, transparent);
-  background: color-mix(in srgb, var(--A) 8%, transparent);
-}
-
 .tagline {
   margin: 0;
   color: var(--dim);
@@ -251,6 +239,182 @@ body {
   100% { opacity: 1; filter: none; }
 }
 
+a.logo {
+  text-decoration: none;
+}
+
+.nav-link {
+  align-self: center;
+  white-space: nowrap;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.nav-link:hover {
+  border-color: var(--accent);
+}
+
+/* ---------- problem list ---------- */
+
+.catalog-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.catalog-bar .btn {
+  text-decoration: none;
+}
+
+.catalog-bar input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.catalog-bar input:focus {
+  border-color: var(--accent);
+}
+
+#count {
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.topic h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin: 28px 0 0;
+}
+
+.type h3 {
+  font-size: 18px;
+  margin: 16px 0 10px;
+}
+
+.type h3 a {
+  color: var(--strong);
+  text-decoration: none;
+}
+
+.problems {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.problem:hover,
+.problem:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.problem-name {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.statement-text {
+  flex: 1;
+  margin: 6px 0 10px;
+  line-height: 1.7;
+}
+
+.statement-text .A,
+.statement-text .B,
+.statement-text .rel {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.92em;
+}
+
+.open {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.no-match {
+  padding: 24px;
+  text-align: center;
+  color: var(--dim);
+}
+
+/* ---------- module tabs ---------- */
+
+.tabs {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  margin-bottom: 18px;
+}
+
+.tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.tab-group {
+  width: 150px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .tab-group {
+    width: 100%;
+    margin-top: 4px;
+  }
+}
+
+.tab {
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dim);
+  text-decoration: none;
+  transition: color 0.25s, background 0.25s, box-shadow 0.25s;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.tab.active {
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+}
+
 /* ---------- layout ---------- */
 
 .layout {
@@ -334,6 +498,7 @@ select {
 }
 
 select:focus,
+.set-row select:focus,
 .set-row input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
@@ -354,13 +519,26 @@ select:focus,
 .set-name {
   font-weight: 700;
   font-size: 18px;
-  width: 38px;
+  min-width: 38px;
+  white-space: nowrap;
   color: var(--c);
   text-shadow: 0 0 14px var(--c);
 }
 
+.set-row select {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
 .set-row input {
   width: 0;
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
   flex: 1;
   font-family: var(--mono);
   font-size: 14px;
@@ -374,6 +552,7 @@ select:focus,
 }
 
 .semi {
+  white-space: nowrap;
   color: var(--dim);
   font-family: var(--mono);
 }
@@ -382,6 +561,7 @@ select:focus,
   font-family: var(--mono);
   font-size: 22px;
   font-weight: 700;
+  flex: 0 0 32px;
   width: 32px;
   height: 38px;
   border-radius: 10px;

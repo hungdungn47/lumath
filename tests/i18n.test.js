@@ -8,15 +8,11 @@ require('../js/i18n.js');
 const S = require('../js/solver.js');
 const { I18n } = globalThis;
 
-// 1. Both dictionaries define exactly the same keys.
-function collectAll() {
-  // read the dictionaries straight from the source
-  const src = fs.readFileSync(path.join(__dirname, '../js/i18n.js'), 'utf8');
-  const block = (name) => src.slice(src.indexOf(`    ${name}: {`), src.indexOf('\n    },', src.indexOf(`    ${name}: {`)));
-  const keys = (b) => [...b.matchAll(/^\s+'?([\w.]+)'?:/gm)].map((m) => m[1]).filter((k) => k !== 'en' && k !== 'vi');
-  return { en: keys(block('en')), vi: keys(block('vi')) };
-}
-const { en, vi } = collectAll();
+// 1. Both languages define exactly the same keys.
+require('../js/i18n-modules.js');
+require('../js/i18n-more.js');
+const en = I18n.keys('en');
+const vi = I18n.keys('vi');
 const missingVi = en.filter((k) => !vi.includes(k));
 const missingEn = vi.filter((k) => !en.includes(k));
 assert.deepStrictEqual(missingVi, [], 'keys missing in vi: ' + missingVi);
@@ -24,16 +20,24 @@ assert.deepStrictEqual(missingEn, [], 'keys missing in en: ' + missingEn);
 console.log(`ok   en and vi both have ${en.length} keys`);
 
 // 2. Every literal key referenced in code / HTML exists.
+const jsFiles = ['app.js', 'scene.js', 'solver.js', 'problems.js', 'problems-more.js', 'catalog.js', 'reader.js', ...fs.readdirSync(path.join(__dirname, '../js/modules')).map((f) => 'modules/' + f)];
 const used = new Set();
-for (const f of ['js/app.js', 'js/scene.js', 'js/solver.js', 'index.html']) {
+for (const f of [...jsFiles.map((f) => 'js/' + f), 'index.html', 'visualize.html']) {
   const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   for (const m of src.matchAll(/\b[tT]\(\s*'([\w.]+)'/g)) used.add(m[1]);
   for (const m of src.matchAll(/data-i18n(?:-html|-title|-aria)?="([\w.]+)"/g)) used.add(m[1]);
-  for (const m of src.matchAll(/\?\s*'([\w.]+\.\w+)'\s*:\s*'([\w.]+\.\w+)'/g)) used.add(m[1]).add(m[2]);
+  for (const m of src.matchAll(/\?\s*'([a-z]+\.\w+)'\s*:\s*'([a-z]+\.\w+)'/g)) used.add(m[1]).add(m[2]);
+  // module definitions name their strings indirectly
+  for (const m of src.matchAll(/(?:hint|findTitle): '([\w.]+)'/g)) used.add(m[1]);
+  for (const m of src.matchAll(/\bP\('(\w+)'|preset\('(\w+)'/g)) used.add('preset.' + (m[1] || m[2]));
 }
-// keys built at runtime: 'preset.' + key, `rel.${rel}`, `end.${lo|hi}`, `sub.say${side}` ...
-for (const k of ['overlap', 'disjoint', 'AsubB', 'BsubA', 'stretch', 'inf', 'both', 'reversed']) used.add('preset.' + k);
-for (const k of ['overlap', 'disjoint', 'AsubB', 'BsubA']) used.add('rel.' + k);
+// keys built at runtime
+for (const k of ['intervals', 'quadratic', 'roots', 'monotonic', 'circle', 'trig']) used.add('nav.' + k).add('tagline.' + k);
+// (strings of the other modules are checked by rendering them in modules.test.js)
+for (const k of ['overlap', 'disjoint', 'AsubB', 'BsubA']) used.add('rel.' + k).add('relbtn.' + k);
+for (const k of ['gt', 'ge', 'lt', 'le']) used.add('quad.btn.' + k).add('quad.words.' + k);
+for (const k of ['two', 'tangent', 'none', 'meet']) used.add('circle.btn.' + k).add('circle.words.' + k);
+for (const k of ['inc', 'dec']) used.add('mono.btn.' + k);
 for (const k of ['end.lo', 'end.hi', 'sub.sayLo', 'sub.sayHi', 'sub.whyLeLo', 'sub.whyLeHi', 'sub.whyLtLo', 'sub.whyLtHi']) used.add(k);
 const unknown = [...used].filter((k) => !k.endsWith('.') && !en.includes(k));
 assert.deepStrictEqual(unknown, [], 'unknown keys used: ' + unknown);
