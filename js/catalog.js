@@ -15,7 +15,7 @@
     return node;
   };
   // search ignores case and Vietnamese accents
-  const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/−/g, '-');
+  const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/−/g, '-').replace(/²/g, '2').replace(/³/g, '3').replace(/\^/g, '');
 
   // What the reader opened or closed is remembered; otherwise parts with problems start open.
   const KEY = 'lumath-open';
@@ -109,6 +109,7 @@
       let hay = `${item.textContent} ${item.dataset.find}`;
       for (let box = item.closest('.fold'); box; box = box.parentElement.closest('.fold')) hay += ' ' + box.querySelector('summary').textContent;
       hay = fold(hay);
+      hay += ' ' + (hay.match(/lop \d+/g) || []).join(' ').replace(/lop /g, 'lop'); // "lop12"
       item.hidden = !words.every((w) => hay.includes(w));
       if (!item.hidden) shown++;
     }

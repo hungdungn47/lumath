@@ -1,7 +1,7 @@
 // Grade 12 lesson questions.
 (function () {
   'use strict';
-  const { question: q, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, ints, num, P3, C, rgba, clamp, L } = window.Q;
+  const { question: q, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, ints, num, P3, C, rgba, clamp, L } = window.Q;
 
   const rad = (deg) => (deg * Math.PI) / 180;
   const snap = (x) => Math.round(x * 1e12) / 1e12;
@@ -65,14 +65,19 @@
       return [`Lợi nhuận khi sản xuất x sản phẩm (x ≥ 0) là P(x) = ${f}. Tìm <b>m</b> để lợi nhuận lớn nhất ${r} ${show(p.k)}.`, `Profit for x ≥ 0 units is P(x) = ${f}. Find <b>m</b> so that the maximum profit ${r} ${show(p.k)}.`];
     },
     conds: (p, r) => {
+      // on x ≥ 0 a maximum exists when the parabola opens downwards, or the line does not rise
+      const exists = (m) => {
+        const [a, b] = [p.a, p.b].map((x) => at(x, m));
+        return a < -1e-12 || (Math.abs(a) <= 1e-12 && b <= 1e-12);
+      };
       const best = (m) => {
         const [a, b, c] = [p.a, p.b, p.c].map((x) => at(x, m));
-        return b > 0 ? c - (b * b) / (4 * a) : c;
+        return a < -1e-12 && b > 0 ? c - (b * b) / (4 * a) : c;
       };
       const breaks = [p.a, p.b, sub(p.c, p.k), sub(mul(4, p.a, sub(p.c, p.k)), sq(p.b))].flatMap(roots);
       return [
-        ['Có giá trị lớn nhất (parabol quay xuống)', 'A maximum exists (opens downwards)', cmp(p.a, '<')],
-        ['Giá trị lớn nhất tại đỉnh hoặc tại x = 0', 'The maximum is at the vertex or at x = 0', cond(breaks, (m) => at(p.a, m) < 0 && sign((x) => best(x) - at(p.k, x), r)(m), `max P ${r} ${show(p.k)}`)],
+        ['Có giá trị lớn nhất: a < 0, hoặc a = 0 và b ≤ 0', 'A maximum exists: a < 0, or a = 0 and b ≤ 0', cond([p.a, p.b].flatMap(roots), exists, `a = ${show(p.a)},  b = ${show(p.b)}`)],
+        ['Giá trị lớn nhất tại đỉnh hoặc tại x = 0', 'The maximum is at the vertex or at x = 0', cond(breaks, (m) => exists(m) && sign((x) => best(x) - at(p.k, x), r)(m), `max P ${r} ${show(p.k)}`)],
       ];
     },
     fit: (v) => [[-1, v.c - 4], [Math.max(8, v.a < 0 ? -v.b / v.a : 8), Math.max(v.k, 0) + 10]],
@@ -82,7 +87,8 @@
       d.line(0, 1, v.k, C.B, 2, [6, 5]);
       const x = v.a < 0 ? Math.max(0, -v.b / (2 * v.a)) : 0;
       d.dot([x, f(x)]);
-      d.badge(`Pmax = ${v.a < 0 ? num(f(x)) : '+∞'}`);
+      const bounded = v.a < 0 || (v.a === 0 && v.b <= 0);
+      d.badge(`Pmax = ${bounded ? num(f(x)) : '+∞'}`);
     },
     want: '[6; +∞)',
   });
@@ -95,7 +101,7 @@
     ops: ['=', '≤', '<', '≥', '>'],
     text: (p, r) => {
       const a = tuple(p.x, p.y, p.z);
-      return [`Cho a = ${a}. Tìm <b>m</b> để độ dài của ${paren(p.s)}·a ${r} ${show(p.k)}.`, `a = ${a}. Find <b>m</b> so that the length of ${paren(p.s)}·a ${r} ${show(p.k)}.`];
+      return [`Cho a = ${a}. Tìm <b>m</b> để độ dài của ${paren(p.s)}·a ${WORDS[r][0]} ${show(p.k)}.`, `a = ${a}. Find <b>m</b> so that the length of ${paren(p.s)}·a is ${WORDS[r][1]} ${show(p.k)}.`];
     },
     conds: (p, r) => {
       const a = vec(p, 'x', 'y', 'z');
@@ -109,7 +115,7 @@
       d.arrow3([0, 0, 0], a, C.B, 'a');
       d.badge(`|s·a| = ${num(Math.hypot(...sa))}`);
     },
-    want: '{−2} ∪ {2}',
+    want: '{−2; 2}',
   });
 
   q('g12b7', {
@@ -262,7 +268,7 @@
       d.dot([v.hi, f(v.hi)]);
       d.badge(`∫ = ${num((v.a / 2) * (v.hi * v.hi - v.lo * v.lo) + v.b * (v.hi - v.lo))}`);
     },
-    want: '{−1} ∪ {3}',
+    want: '{−1; 3}',
   });
 
   q('g12b13', {
@@ -273,7 +279,7 @@
     text: (p, r) => {
       const f = sum([[p.a, 'x²']]);
       const g = sum([[p.b, 'x'], [p.c, '']]);
-      return [`Tìm <b>m</b> để diện tích hình phẳng giới hạn bởi y = ${f} và y = ${g} ${r} ${show(p.k)}.`, `Find <b>m</b> so that the area between y = ${f} and y = ${g} ${r} ${show(p.k)}.`];
+      return [`Gọi S là diện tích hình phẳng giới hạn bởi y = ${f} và y = ${g}. Tìm <b>m</b> để S ${r} ${show(p.k)}.`, `Let S be the area between y = ${f} and y = ${g}. Find <b>m</b> so that S ${r} ${show(p.k)}.`];
     },
     conds: (p, r) => {
       const D = add(sq(p.b), mul(4, p.a, p.c));
@@ -299,7 +305,7 @@
       d.line(-v.b, 1, v.c, C.B);
       d.badge(`S = ${num(Math.max(0, v.b * v.b + 4 * v.a * v.c) ** 1.5 / (6 * v.a * v.a))}`);
     },
-    want: '{−6} ∪ {6}',
+    want: '{−6; 6}',
   });
 
   q('g12b14', {
@@ -310,7 +316,7 @@
     ops: ['<', '≤', '=', '>', '≥'],
     text: (p, r) => {
       const M = tuple(p.px, p.py, p.pz);
-      return [`Tìm <b>m</b> để khoảng cách từ M${M} đến mặt phẳng (P): ${planeText(p, 'a', 'b', 'c', 'e')} ${r} ${show(p.k)}.`, `Find <b>m</b> so that the distance from M${M} to (P): ${planeText(p, 'a', 'b', 'c', 'e')} ${r} ${show(p.k)}.`];
+      return [`Cho điểm M${M} và mặt phẳng (P): ${planeText(p, 'a', 'b', 'c', 'e')}. Tìm <b>m</b> để d(M, (P)) ${r} ${show(p.k)}.`, `Point M${M} and plane (P): ${planeText(p, 'a', 'b', 'c', 'e')}. Find <b>m</b> so that d(M, (P)) ${r} ${show(p.k)}.`];
     },
     conds: (p, r) => {
       const n = vec(p, 'a', 'b', 'c');
@@ -375,7 +381,7 @@
     ops: ['=', '>', '≥', '<', '≤'],
     text: (p, r) => {
       const [u, v] = [tuple(p.ux, p.uy, p.uz), tuple(p.vx, p.vy, p.vz)];
-      return [`Hai đường thẳng có chỉ phương u = ${u}, v = ${v}. Tìm <b>m</b> để góc giữa chúng ${r} ${show(p.theta)}°.`, `Two lines have directions u = ${u}, v = ${v}. Find <b>m</b> so that the angle between them ${r} ${show(p.theta)}°.`];
+      return [`Hai đường thẳng có chỉ phương u = ${u}, v = ${v}. Gọi φ là góc giữa chúng. Tìm <b>m</b> để φ ${r} ${show(p.theta)}°.`, `Two lines have directions u = ${u}, v = ${v}. Let φ be the angle between them. Find <b>m</b> so that φ ${r} ${show(p.theta)}°.`];
     },
     conds: (p, r) => {
       const u = vec(p, 'ux', 'uy', 'uz');
@@ -391,12 +397,12 @@
       const n = Math.hypot(...u) * Math.hypot(...w);
       d.badge(`${L('góc', 'angle')} = ${num((Math.acos(clamp(Math.abs(ndot(u, w)) / n, 0, 1)) * 180) / Math.PI)}°`);
     },
-    want: '{−1} ∪ {1}',
+    want: '{−1; 1}',
   });
 
   q('g12b17', {
     name: ['Phương trình mặt cầu', 'Equation of a sphere'],
-    p: { a: -2, b: -4, c: 0, e: 'm', k: 0 },
+    p: { a: -2, b: -4, c: 0, e: 'm', k: 3 },
     rows: ['x²+y²+z²|+ a x', '|+ b y_+', '|c z_+ e =_0', '*bán_kính|so_với k'],
     ops: ['>', '=', '≤', '<', '≥'],
     text: (p, r) => {
@@ -425,7 +431,7 @@
       d.dot(c); d.label(c, 'I');
       d.badge(`R² = ${num(r2)}`, r2 > 0);
     },
-    want: '(−∞; 5)',
+    want: '(−∞; −4)',
   });
 
   const rect = (d, a, b, c, e, color, fill) => d.poly([[a, c], [b, c], [b, e], [a, e]], color, fill);

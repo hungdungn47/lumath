@@ -27,7 +27,8 @@
 
   const at = (e, m) => e.a * m + e.b;
   const badge = (s, text, color) => s.pill(16, 68, text, color || C.inter, { align: 'left', size: 13 });
-  const caption = (s, text, color) => s.text(text, s.W - 20, 68, { color: color || C.A, size: 13, weight: 600, align: 'right', font: MONO });
+  // beside the badge; on narrow screens in the space left of it, wrapping if needed
+  const caption = (s, text, color) => s.textRight(text, s.W - 20, s.W < 520 ? 62 : 68, s.W < 520 ? s.W - 190 : s.W * 0.6, { color: color || C.A, size: s.W < 520 ? 11 : 13 });
   const span = (cls, text) => `<span class="${cls}">${text}</span>`;
 
   // Turns a short spec into the module shape app.js reads.

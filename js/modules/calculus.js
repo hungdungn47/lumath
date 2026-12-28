@@ -80,7 +80,7 @@
     ],
     solve(state, read) {
       const Q = { ...linear(read, ['a', 'b', 'c']), p: read.number('p'), q: read.number('q'), k: read.number('k'), rel: state.rel };
-      if (!(Q.q > Q.p)) read.fail('q', t('err.order'));
+      if (!(Q.q > Q.p)) read.fail(['p', 'q'], t('err.order'));
       const R = M.minMax(Q);
       const sign = state.rel.startsWith('min') ? 1 : -1;
       const pad = Math.max(2, (Q.q - Q.p) * 0.6);

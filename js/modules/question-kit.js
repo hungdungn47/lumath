@@ -92,11 +92,30 @@
       if (many && (suffix || out)) body = `(${body})`;
       if (body === '1' && suffix) body = '';
       out += out ? (minus ? ' − ' : ' + ') : minus ? '−' : '';
-      out += body + suffix;
+      out += body ? body + suffix : suffix.trimStart();
     }
     return out || '0';
   }
   const tuple = (...ps) => `(${ps.map(show).join('; ')})`;
+
+  // "… bằng 36", "… lớn hơn 36": a comparison spelled out inside a sentence
+  const WORDS = { '=': ['bằng', 'equal to'], '>': ['lớn hơn', 'greater than'], '≥': ['không nhỏ hơn', 'at least'], '<': ['nhỏ hơn', 'less than'], '≤': ['không lớn hơn', 'at most'] };
+
+  // Box labels and dropdown options are written in Vietnamese; this is their English.
+  const LABELS = {
+    'so với': 'compare with', 'so với trung vị': 'vs median', 'y so với': 'y compared with', miền: 'region', '|AB| so với': '|AB| compared with',
+    '|s·a| so với': '|s·a| compared with', 'độ dài': 'length', 'số đúng': 'exact value', 'gần đúng': 'approximation', mẫu: 'data', trên: 'on', 'hệ số góc': 'slope',
+    quần: 'trousers', giày: 'shoes', áo: 'shirts', 'cách chọn': 'ways', từ: 'from', đến: 'to', đếm: 'count', 'đoạn thẳng': 'segments',
+    vectơ: 'vectors', 'tam giác': 'triangles', 'số lượng': 'how many', điểm: 'points', 'bi đỏ': 'red', 'bi xanh': 'blue',
+    'P(đỏ)': 'P(red)', 'giới hạn': 'limit', 'hệ số': 'coefficient', 'số mặt': 'faces', tổng: 'sum', nhóm: 'groups', đầu: 'start',
+    rộng: 'width', 'tần số': 'frequency', mốt: 'mode', 'nhóm 1': 'group 1', 'nhóm 2': 'group 2', 'nhóm 3': 'group 3',
+    'phương l': 'direction l', 'cơ số': 'base', 'số mũ': 'exponents', 'biểu thức': 'argument', góc: 'angle', đáy: 'base', cao: 'height',
+    'độc lập': 'independent', 'xung khắc': 'exclusive', 'tại x₀': 'at x₀', 'd qua': 'd through', 'd₁ qua': 'd₁ through',
+    'd₂ qua': 'd₂ through', 'α =': 'α =', 'mốc': 'bounds', 'đầu mút cuối': 'last end', cận: 'bounds', 'giao điểm': 'point',
+    'bán kính': 'radius', 'tỉ lệ bệnh': 'disease rate', 'dương tính đúng': 'true positive', 'dương tính giả': 'false positive',
+    'P(bệnh|+)': 'P(sick|+)', 'BPT': 'ineq.', 'F(0) =': 'F(0) =',
+  };
+  const label = (text) => L(text, LABELS[text] || text);
 
   // ---------- conditions ----------
 
@@ -164,6 +183,7 @@
       pts.forEach((p, i) => (i ? ctx.lineTo(...pt(p)) : ctx.moveTo(...pt(p))));
     };
     const finite = (...pts) => pts.every((p) => p.every(Number.isFinite));
+    const placed = []; // boxes of the labels drawn this frame
     const d = {
       g,
       s,
@@ -200,7 +220,14 @@
       label(p, text, color = C.text, dx = 8, dy = -10) {
         if (!finite(p)) return;
         const [x, y] = pt(p);
-        s.text(text, clamp(x + dx, 14, s.W - 40), clamp(y + dy, g.box.y + 8, g.box.y + g.box.h - 8), { color, size: 13, weight: 700, font: MONO });
+        ctx.font = `700 13px ${MONO}`;
+        const w = ctx.measureText(text).width;
+        const left = clamp(x + dx, 14, Math.max(14, s.W - 14 - w));
+        const at0 = clamp(y + dy, g.box.y + 8, g.box.y + g.box.h - 8);
+        const free = (top) => !placed.some((b) => left < b.r && left + w > b.l && Math.abs(top - b.y) < 14);
+        const row = [0, 16, -16, 32, -32].map((k) => at0 + k).find(free) ?? at0;
+        placed.push({ l: left, r: left + w, y: row });
+        s.text(text, left, row, { color, size: 13, weight: 700, font: MONO });
       },
       poly(pts, color = C.A, fill = 0.14) {
         if (!finite(...pts)) return;
@@ -238,7 +265,7 @@
       note(text, color = C.A) {
         // on narrow screens the badge needs the whole row, so the note goes under the picture
         const narrow = s.W < 620;
-        s.text(text, s.W - 20, narrow ? 388 : 68, { color, size: narrow ? 11 : 13, weight: 600, align: 'right', font: MONO });
+        s.textRight(text, s.W - 20, narrow ? 388 : 68, narrow ? s.W - 30 : s.W * 0.6, { color, size: narrow ? 11 : 13, weight: 600, font: MONO });
       },
       // space figures
       seg3: (a, b, color, width, dash) => d.seg(P3(a), P3(b), color, width, dash),
@@ -294,7 +321,7 @@
     const [x, y] = frame(spec, valuesAt, criticals);
     const equal = spec.equal || spec.space;
     const axes = !(spec.bare || spec.space);
-    const plot = (s) => s.plot({ x: 8, y: 56, w: s.W - 16, h: 340 }, x, y, { equal });
+    const plot = (s) => s.plot({ x: 8, y: 84, w: s.W - 16, h: 292 }, x, y, { equal });
     return {
       height: 410,
       draw(s) {
@@ -354,6 +381,7 @@
       rows: spec.rows.map((r) => buildRow(r, spec)),
       hint: 'q.hint',
       findTitle: 'q.goal',
+      label,
       rels: rels.map(([key, sym, rvi, ren]) => ({ key, sym: () => sym, words: () => L(rvi, ren) })),
       presets: [{ key: id, math: '', state: defaults }],
       build(state, read) {
@@ -367,6 +395,7 @@
         }
         for (const [k, rule] of Object.entries(spec.check || {})) if (!rule(p[k][0])) read.fail(k, L('Giá trị này không hợp lệ.', 'This value is not allowed.'));
         const rel = state.rel;
+        if (spec.validate) spec.validate(p, (k, vi, en) => read.fail(k, L(vi, en)));
         const list = spec.conds(p, rel, state);
         const breaks = list.flatMap((c) => c[2].breaks).filter(Number.isFinite);
         const atoms = list.map(([cvi, cen, c], i) => Problems.atom(TAGS[i], L(cvi, cen), Problems.regions(c.breaks, c.test), [c.line]));
@@ -393,5 +422,5 @@
     });
   }
 
-  window.Q = { question, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, isInt, P3, num, C, rgba, clamp, L };
+  window.Q = { question, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, isInt, P3, num, C, rgba, clamp, L };
 })();

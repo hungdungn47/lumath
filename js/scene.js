@@ -298,6 +298,35 @@
       return ctx.measureText(str).width;
     }
 
+    measure(str, size, weight = 500, font = FONT) {
+      this.ctx.font = `${weight} ${size}px ${font}`;
+      return this.ctx.measureText(str).width;
+    }
+
+    // the string itself, or cut with an ellipsis so that it is no wider than maxW
+    ellipsis(str, maxW, size, weight, font) {
+      if (this.measure(str, size, weight, font) <= maxW) return str;
+      let cut = str;
+      while (cut.length > 1 && this.measure(cut + '…', size, weight, font) > maxW) cut = cut.slice(0, -1);
+      return cut.trimEnd() + '…';
+    }
+
+    // greedy word wrap
+    lines(str, maxW, size, weight, font) {
+      const out = [''];
+      for (const word of str.split(' ').filter(Boolean)) {
+        const next = out[out.length - 1] ? `${out[out.length - 1]} ${word}` : word;
+        if (out[out.length - 1] && this.measure(next, size, weight, font) > maxW) out.push(word);
+        else out[out.length - 1] = next;
+      }
+      return out;
+    }
+
+    // right-aligned text that wraps onto further lines below y when wider than maxW
+    textRight(str, x, y, maxW, { color, size = 13, weight = 600, font = MONO } = {}) {
+      this.lines(str, maxW, size, weight, font).forEach((line, i) => this.text(line, x, y + i * (size + 3), { color, size, weight, font, align: 'right' }));
+    }
+
     pill(x, y, label, color, { size = 12, align = 'center', fill = 0.16 } = {}) {
       const ctx = this.ctx;
       ctx.font = `600 ${size}px ${FONT}`;
@@ -319,16 +348,21 @@
       const ok = this.truth;
       const col = ok ? C.yes : C.no;
       const left = Math.max(8, this.padL - 30);
-      const w = this.pill(left, 30, this.R.relSym, C.accent, { size: 13, align: 'left', fill: 0.1 });
-      this.pill(left + w + 8, 30, t(ok ? 'scene.true' : 'scene.false'), col, { size: 13, align: 'left', fill: 0.18 });
       // always two decimals: a width that changes (3.99 → 4) looks like flicker
       const shown = (Math.round(this.m * 100) / 100 || 0).toFixed(2).replace('-', '−');
-      this.text(`m = ${shown}`, this.W - 16, 30, { color: C.strong, size: 20, weight: 700, align: 'right', font: MONO, glow: 14 });
+      const narrow = this.W < 520;
+      const size = narrow ? 11 : 13;
+      const mSize = narrow ? 16 : 20;
+      const truth = t(ok ? 'scene.true' : 'scene.false');
+      const room = this.W - 16 - this.measure('m = −00.00', mSize, 700, MONO) - left - (this.measure(truth, size, 600) + 18) - 16;
+      const w = this.pill(left, 30, this.ellipsis(this.R.relSym, room - 18, size, 600), C.accent, { size, align: 'left', fill: 0.1 });
+      this.pill(left + w + 8, 30, truth, col, { size, align: 'left', fill: 0.18 });
+      this.text(`m = ${shown}`, this.W - 16, 30, { color: C.strong, size: mSize, weight: 700, align: 'right', font: MONO, glow: 14 });
 
       const ft = typeof this.focus === 'number' ? this.tracks[this.focus] : null;
-      if (ft && this.W > 700) {
+      if (ft && this.W > 900) {
         const holds = Solver.contains(ft.atom.set, this.m);
-        this.pill(this.W / 2 + 70, 30, `${ft.atom.lines[0]}   ${holds ? '✓' : '✗'}`, ft.color, { size: 13 });
+        this.pill(this.W / 2 + 70, 30, `${this.ellipsis(ft.atom.lines[0], this.W - 620, 13, 600)}   ${holds ? '✓' : '✗'}`, ft.color, { size: 13 });
       }
     }
 
@@ -423,12 +457,12 @@
         }
         for (let v = Math.ceil(y0 / sy) * sy; v <= y1; v += sy) {
           line(x0, v, x1, v, rgba(C.axis, 0.09), { width: 1 });
-          if (Math.abs(v) > 1e-9 && Y(v) > box.y + 14 && Y(v) < box.y + box.h - 8) {
+          if (Math.abs(v) > 1e-9 && Y(v) > Math.max(box.y + 14, 92) && Y(v) < box.y + box.h - 8) {
             this.text(dec(v), clamp(X(ay) - 6, box.x + 26, box.x + box.w - 4), Y(v), { color: C.dim, size: 11, align: 'right', font: MONO });
           }
         }
         this.text(xLabel, box.x + box.w - 4, Y(ax) - 12, { color: C.dim, size: 13, align: 'right', font: MONO });
-        this.text(yLabel, X(ay) + 8, box.y + 8, { color: C.dim, size: 13, font: MONO });
+        this.text(yLabel, X(ay) + 8, Math.max(box.y + 8, 92), { color: C.dim, size: 13, font: MONO });
       };
       return { X, Y, x0, x1, y0, y1, box, line, curve, dot, axes, inside };
     }
@@ -454,8 +488,12 @@
       const items = [...this.tracks.map((t, i) => ({ ...t, i })), { answer: true, color: C.yes }];
       if (!this.revealed && this.revealT === 0) {
         const cy = tracksTop + (items.length * trackH) / 2 - 6;
-        this.text(t('scene.hint1'), (x0 + x1) / 2, cy - 10, { color: rgba(C.hint, 0.7), size: 13, align: 'center' });
-        this.text(t('scene.hint2'), (x0 + x1) / 2, cy + 12, { color: rgba(C.hint, 0.5), size: 12, align: 'center' });
+        const maxW = this.W - 24;
+        const rows = [
+          ...this.lines(t('scene.hint1'), maxW, 13, 500).map((s) => [s, 13, 0.7]),
+          ...this.lines(t('scene.hint2'), maxW, 12, 500).map((s) => [s, 12, 0.5]),
+        ];
+        rows.forEach(([str, size, alpha], i) => this.text(str, this.W / 2, cy + (i - (rows.length - 1) / 2) * 19, { color: rgba(C.hint, alpha), size, align: 'center' }));
       } else {
         items.forEach((it, k) => {
           const prog = clamp(this.revealT * (items.length + 1) - k, 0, 1);
@@ -476,8 +514,16 @@
             ctx.fill();
           }
 
-          const label = it.answer ? `${t('scene.answer')} = ${this.R.answerExpr}` : `${it.atom.tag}  ${it.atom.label}`;
-          this.text(label, x0 - 30 > 8 ? x0 - 30 : 8, y + 10, { color: it.color, size: 12, weight: 700, font: it.answer ? FONT : MONO, glow: 6 });
+          const labelX = x0 - 30 > 8 ? x0 - 30 : 8;
+          const face = it.answer ? FONT : MONO;
+          const maxW = this.W - labelX - 8;
+          let label = it.answer ? `${t('scene.answer')} = ${this.R.answerExpr}` : `${it.atom.tag}  ${it.atom.label}`;
+          let size = 12;
+          if (!it.answer && this.measure(label, size, 700, face) > maxW) {
+            label = `${it.atom.tag}  ${it.atom.lines[it.atom.lines.length - 1]}`;
+            if (this.measure(label, size, 700, face) > maxW) size = 10;
+          }
+          this.text(this.ellipsis(label, maxW, size, 700, face), labelX, y + 10, { color: it.color, size, weight: 700, font: face, glow: 6 });
 
           // faint rail
           ctx.strokeStyle = C.faint;
@@ -539,13 +585,20 @@
         ctx.moveTo(px, mAxis - 4);
         ctx.lineTo(px, mAxis + 4);
         ctx.stroke();
-        const near = critLabels.some((c) => Math.abs(this.mPx(c) - px) < 18);
+        const half = this.measure(dec(v), 11, 500, MONO) / 2;
+        const near = critLabels.some((c) => Math.abs(this.mPx(c) - px) < half + this.measure(Solver.frac(c), 12, 700, MONO) / 2 + 3);
         if (!near) this.text(dec(v), px, mAxis + 18, { color: C.dim, size: 11, align: 'center', font: MONO });
       }
+      const rowEnd = [-Infinity, -Infinity, -Infinity];
       for (const c of critLabels) {
         const px = this.mPx(c);
         if (px < x0 - 1 || px > x1 + 1) continue;
-        this.text(Solver.frac(c), px, mAxis + 18, { color: C.crit, size: 12, weight: 700, align: 'center', font: MONO, glow: 6 });
+        const str = Solver.frac(c);
+        const half = this.measure(str, 12, 700, MONO) / 2;
+        const row = rowEnd.findIndex((end) => px - half > end + 4);
+        if (row < 0) continue; // still listed in the chips below the picture
+        rowEnd[row] = px + half;
+        this.text(str, px, mAxis + 18 + row * 14, { color: C.crit, size: 12, weight: 700, align: 'center', font: MONO, glow: 6 });
       }
 
       // the scanner: current m

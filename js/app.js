@@ -44,6 +44,14 @@
     sel.value = 'custom';
   }
 
+  // Box labels may be translated by the module; they are refreshed on a language switch.
+  const labelText = (text) => (mod.label ? mod.label(text) : text);
+  function labelled(node, text) {
+    node.dataset.label = text;
+    node.textContent = labelText(text);
+    return node;
+  }
+
   let inputTimer = 0;
   function buildRows() {
     const box = $('#rows');
@@ -51,10 +59,10 @@
     for (const row of mod.rows) {
       const line = el('div', 'set-row');
       line.dataset.set = row.color;
-      line.append(el('span', 'set-name', row.name));
+      line.append(labelled(el('span', 'set-name'), row.name));
       for (const item of row.items) {
         if (typeof item === 'string') {
-          line.append(el('span', 'semi', item));
+          line.append(labelled(el('span', 'semi'), item));
         } else if (item.br) {
           const b = el('button', 'br');
           b.dataset.key = item.br;
@@ -75,7 +83,7 @@
           const s = el('select', 'field');
           s.dataset.key = item.select;
           s.setAttribute('aria-label', row.name);
-          for (const [value, label] of item.options) s.add(new Option(label, value));
+          for (const [value, text] of item.options) s.add(labelled(new Option('', value), text));
           s.addEventListener('change', () => {
             state[item.select] = s.value;
             custom();
@@ -157,8 +165,11 @@
     } catch (e) {
       if (!e.key) console.error(e);
       err.textContent = e.message;
-      const bad = $(`#rows input[data-key="${e.key}"]`);
-      if (bad) bad.classList.add('bad');
+      // a range error names both of its ends
+      for (const key of [].concat(e.key || [])) {
+        const bad = $(`#rows input[data-key="${key}"]`);
+        if (bad) bad.classList.add('bad');
+      }
       return false;
     }
     err.textContent = '';
@@ -247,7 +258,9 @@
     const empty = !R.solution.length;
     let note = '';
     if (empty) note = t('answer.empty');
-    else if (R.solution.some((iv) => iv.lo === iv.hi)) note = t('answer.point');
+    else if (R.solution.every((iv) => iv.lo === iv.hi)) {
+      note = R.solution.length === 1 ? t('answer.point') : t('answer.points', { n: R.solution.length });
+    }
     $('#answer').innerHTML = `
       <div class="answer-label">${t('answer.label')}</div>
       <div class="answer-main">m ∈ ${setStr(R.solution)}</div>
@@ -528,6 +541,7 @@
     // a single question has nothing to choose between
     $('#find').hidden = $('#rels').hidden = mod.rels.length < 2;
     $('#legend').hidden = !mod.brackets;
+    for (const node of $$('#rows [data-label]')) node.textContent = labelText(node.dataset.label);
     for (const b of $$('#rows .br')) b.title = t('build.bracketTitle');
     fillPresets();
     buildRels();

@@ -306,8 +306,10 @@
         const need = (l1.w + l2.w) / 2 + 10;
         if (l2.p - l1.p < need) {
           const c = (l1.p + l2.p) / 2;
-          l1.p = c - need / 2;
-          l2.p = c + need / 2;
+          // keep the pair inside the canvas together, or clamping would stack them again
+          const mid = clamp(c, 4 + l1.w / 2 + need / 2, s.W - 4 - l2.w / 2 - need / 2);
+          l1.p = mid - need / 2;
+          l2.p = mid + need / 2;
         }
       }
       for (const l of labels) {

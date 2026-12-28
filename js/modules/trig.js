@@ -56,7 +56,7 @@
         g.dot(x, y, C.inter, { r: 6 });
       }
       s.pill(16 + circle, 68, t('level.count', { n: xs.length }), C.inter, { align: 'left', size: 13 });
-      s.text(`y = ${dec(y)}`, s.W - 20, clamp(g.Y(y) - 12, 80, 362), { color: C.B, size: 12, weight: 700, align: 'right', font: MONO });
+      s.text(`y = ${dec(y)}`, s.W - 20, clamp(Math.abs(g.Y(y) - g.Y(0) - 24) < 14 ? g.Y(y) - 28 : g.Y(y) - 12, 96, 362), { color: C.B, size: 12, weight: 700, align: 'right', font: MONO });
 
       if (!circle) return;
       const cx = 8 + circle / 2;
@@ -127,7 +127,7 @@
     build(state, read) {
       const Q = { fn: state.fn, w: read.number('w'), x0: read.number('x0'), x1: read.number('x1'), loC: state.loC, hiC: state.hiC, rhs: read.linear('rhs'), k: +state.rel };
       if (!Number.isInteger(Q.w) || Q.w < 1 || Q.w > 6) read.fail('w', t('err.omega'));
-      if (!(Q.x1 > Q.x0 && Q.x1 - Q.x0 <= 6)) read.fail('x1', t('err.domain'));
+      if (!(Q.x1 > Q.x0 && Q.x1 - Q.x0 <= 6)) read.fail(['x0', 'x1'], t('err.domain'));
       if (!Q.rhs.a) read.fail('rhs', t('err.needM'));
       const R = Problems.trig(Q);
       return {

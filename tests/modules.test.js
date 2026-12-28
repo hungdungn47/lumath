@@ -26,8 +26,8 @@ const EXPECT = {
   minmax: ['(−∞; 1]', '{2}'],
   rational: ['[−1; 2)', '(−∞; 2)'],
   hyper: ['(−∞; 2 − 2√2) ∪ (2 + 2√2; +∞)', '(4 − 2√2; 4 + 2√2)'],
-  circles: ['(−3; −1) ∪ (1; 3)', '{−4} ∪ {4}'],
-  ellipse: ['(−√5; √5)', '{−2√10} ∪ {2√10}'],
+  circles: ['(−3; −1) ∪ (1; 3)', '{−4; 4}'],
+  ellipse: ['(−√5; √5)', '{−2√10; 2√10}'],
 };
 
 function reader(state) {
@@ -87,6 +87,27 @@ for (const mod of Modules.filter((x) => x.spec)) {
   for (const text of [...mod.rows.map((r) => r.name), ...items.filter((i) => typeof i === 'string')]) assert.ok(!/_|\?[a-z]/.test(text), `${mod.id}: label ${text}`);
 }
 console.log('ok   every parameter of every lesson question has its own box');
+
+// inputs that used to give wrong answers
+const answer = (id, changes) => {
+  const mod = Modules.find((x) => x.id === id);
+  const state = { ...mod.presets[0].state, ...changes };
+  return Solver.setStr(mod.build(state, reader(state)).R.solution);
+};
+const halves = Array.from({ length: 10 }, (_, k) => `(${Solver.frac(0.5 + 2 * k)}; ${1 + 2 * k})`).join(' ∪ ');
+assert.strictEqual(answer('q-g11b1', { hi: '20' }), halves);
+assert.strictEqual(answer('q-g11b15', { d: '0', rel: '>' }), '(0; +∞)');
+assert.strictEqual(answer('q-g12b5', { a: '0', rel: '≤' }), '(−∞; 0]');
+assert.throws(() => answer('q-g11b1', { hi: '1000' }), /hi/);
+console.log('ok   large ranges and vanishing leading coefficients');
+
+I18n.setLang('en');
+const vietnamese = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹáàãéèíìóòõúùý]/i;
+for (const mod of Modules.filter((x) => x.spec)) {
+  const items = mod.rows.flatMap((r) => [r.name, ...r.items.filter((i) => typeof i === 'string'), ...r.items.flatMap((i) => (i.options || []).map((o) => o[1]))]);
+  assert.deepStrictEqual(items.filter((x) => vietnamese.test(mod.label(x))), [], `${mod.id}: no English`);
+}
+console.log('ok   box labels and options are English in English');
 
 // Random inputs for the lesson questions: the listed breakpoints must be complete, and
 // drawing must never crash, whatever the user types and whichever options are chosen.

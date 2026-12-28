@@ -1,7 +1,7 @@
 // Grade 10 lesson questions.
 (function () {
   'use strict';
-  const { question: q, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, num, C, rgba, clamp, L } = window.Q;
+  const { question: q, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, num, C, rgba, clamp, L } = window.Q;
 
   const OPS = ['>', '≥', '<', '≤'];
   const ALL_OPS = ['=', '>', '≥', '<', '≤'];
@@ -9,7 +9,7 @@
 
   q('g10b1', {
     name: ['Mệnh đề với mọi, tồn tại', 'For-all and exists statements'],
-    p: { a: 1, b: -2, c: 'm' },
+    p: { a: 'm', b: -2, c: 'm' },
     rows: ['∀/∃|?qt x ∈ ℝ', 'f(x) =|a x²_+ b x_+ c'],
     selects: { qt: [['all', '∀'], ['some', '∃']] },
     ops: OPS,
@@ -104,7 +104,10 @@
     rows: ['|?fn α_= c'],
     selects: { fn: [['sin', 'sin'], ['cos', 'cos']] },
     rels: [['2', '2', 'đúng 2 góc', 'two angles'], ['1', '1', 'đúng 1 góc', 'one angle'], ['0', '0', 'không có góc', 'no angle']],
-    text: (p, r, s) => [`Tìm <b>m</b> để có đúng ${r} góc α ∈ [0°; 180°] thỏa mãn ${s.fn} α = ${show(p.c)}.`, `Find <b>m</b> so that exactly ${r} angle(s) α in [0°; 180°] satisfy ${s.fn} α = ${show(p.c)}.`],
+    text: (p, r, s) => {
+      const [vi, en] = r === '0' ? ['không có góc α nào', 'no angle α'] : [`có đúng ${r} góc α`, r === '1' ? 'exactly one angle α' : 'exactly two angles α'];
+      return [`Tìm <b>m</b> để ${vi} ∈ [0°; 180°] thỏa mãn ${s.fn} α = ${show(p.c)}.`, `Find <b>m</b> so that ${en} in [0°; 180°] satisf${r === '2' ? 'y' : 'ies'} ${s.fn} α = ${show(p.c)}.`];
+    },
     conds: (p, r, s) => {
       const count = (m) => {
         const c = at(p.c, m);
@@ -211,7 +214,7 @@
       d.arrow([0, 0], tip, C.inter);
       d.badge(`${k > 0 ? '|a + b|' : '|a − b|'} = ${num(Math.hypot(...tip))}`);
     },
-    want: '{−5} ∪ {1}',
+    want: '{−5; 1}',
   });
 
   const cross2 = (p) => sub(mul(p.a1, p.b2), mul(p.a2, p.b1));
@@ -288,7 +291,7 @@
     p: { x: 'm', a: 10, h: 2 },
     rows: ['số đúng|x', '*gần đúng|a', 'h =|h'],
     ops: ['≤', '<', '>'],
-    text: (p, r) => [`Số đúng là ${show(p.x)}, số gần đúng là ${show(p.a)}. Tìm <b>m</b> để sai số tuyệt đối Δ ${r} ${show(p.h)}.`, `The exact value is ${show(p.x)}, the approximation ${show(p.a)}. Find <b>m</b> so that the absolute error Δ ${r} ${show(p.h)}.`],
+    text: (p, r) => [`Số ${show(p.a)} là số gần đúng của một số đúng bằng ${show(p.x)}. Tìm <b>m</b> để sai số tuyệt đối Δ ${WORDS[r][0]} ${show(p.h)}.`, `${show(p.a)} approximates an exact value equal to ${show(p.x)}. Find <b>m</b> so that the absolute error Δ is ${WORDS[r][1]} ${show(p.h)}.`],
     conds: (p, r) => [['Sai số tuyệt đối |số đúng − số gần đúng|', 'Absolute error |exact − approximate|', rootCmp(sq(sub(p.x, p.a)), p.h, r)]],
     fit: (v) => [[v.a - 2 * Math.abs(v.h) - 1, -1.5], [v.a + 2 * Math.abs(v.h) + 1, 1.5]],
     draw(d, v) {
@@ -339,7 +342,7 @@
       d.badge(`x̄ = ${num(mean)}`);
       d.note(`Me = ${num(median5(data))}`, C.yes);
     },
-    want: '{0} ∪ {5} ∪ {10}',
+    want: '{0; 5; 10}',
   });
 
   q('g10b14', {
@@ -425,7 +428,7 @@
 
   q('g10b20', {
     name: ['Vị trí tương đối hai đường thẳng', 'How two lines sit'],
-    p: { a1: 'm', b1: 1, c1: 1, a2: 1, b2: 'm', c2: 2 },
+    p: { a1: 'm', b1: 1, c1: 1, a2: 1, b2: 'm', c2: 'm' },
     rows: ['d₁:|a1 x_+ b1 y_= c1', '*d₂:|a2 x_+ b2 y_= c2'],
     rels: [['cross', '×', 'cắt nhau', 'intersect'], ['par', '∥', 'song song', 'parallel'], ['same', '≡', 'trùng nhau', 'coincide']],
     text: (p, r) => {
@@ -464,7 +467,7 @@
 
   q('g10b23', {
     name: ['Quy tắc đếm', 'Counting rules'],
-    p: { n: 4, k: 1, lo: 20, hi: 40, max: 12 },
+    p: { n: 4, k: 1, lo: 12, hi: 32, max: 12 },
     num: ['n', 'k', 'lo', 'hi', 'max'],
     check: { n: small, k: small, max: small },
     rows: ['quần|n', 'giày|k', '*cách_chọn|từ lo đến hi', 'áo|m_≤ max'],
@@ -472,7 +475,7 @@
     rels: [['mul', '×', 'một bộ đủ 3 món', 'one full outfit'], ['add', '+', 'chỉ chọn 1 món', 'pick a single item']],
     text: (p, r) => {
       const w = r === 'mul' ? ['một bộ gồm 1 áo, 1 quần và 1 đôi giày', 'an outfit of 1 shirt, 1 pair of trousers and 1 pair of shoes'] : ['đúng một món đồ', 'exactly one item'];
-      return [`Có m áo (1 ≤ m ≤ ${show(p.max)}), ${show(p.n)} quần và ${show(p.k)} đôi giày. Tìm <b>m</b> để số cách chọn ${w[0]} từ ${show(p.lo)} đến ${show(p.hi)}.`, `There are m shirts (1 ≤ m ≤ ${show(p.max)}), ${show(p.n)} pairs of trousers and ${show(p.k)} pairs of shoes. Find <b>m</b> so that the number of ways to choose ${w[1]} is from ${show(p.lo)} to ${show(p.hi)}.`];
+      return [`Có m áo (1 ≤ m ≤ ${show(p.max)}), ${show(p.n)} quần và ${show(p.k)} đôi giày. Tìm <b>m</b> để số cách chọn ${w[0]} từ ${show(p.lo)} đến ${show(p.hi)}.`, `There are m shirts (1 ≤ m ≤ ${show(p.max)}), ${show(p.n)} ${p.n[0] === 1 ? 'pair' : 'pairs'} of trousers and ${show(p.k)} ${p.k[0] === 1 ? 'pair' : 'pairs'} of shoes. Find <b>m</b> so that the number of ways to choose ${w[1]} is from ${show(p.lo)} to ${show(p.hi)}.`];
     },
     conds: (p, r) => {
       const [n, k, lo, hi, max] = [p.n, p.k, p.lo, p.hi, p.max].map((x) => x[0]);
@@ -487,20 +490,20 @@
       const ways = r === 'mul' ? a * v.n * v.k : a + v.n + v.k;
       d.badge(r === 'mul' ? `${a} × ${v.n} × ${v.k} = ${ways}` : `${a} + ${v.n} + ${v.k} = ${ways}`);
     },
-    want: '{5} ∪ {6} ∪ {7} ∪ {8} ∪ {9} ∪ {10}',
+    want: '{3; 4; 5; 6; 7; 8}',
   });
 
   const CHOOSE = { seg: (n) => (n * (n - 1)) / 2, vec: (n) => n * (n - 1), tri: (n) => (n * (n - 1) * (n - 2)) / 6 };
   q('g10b24', {
     name: ['Hoán vị, chỉnh hợp, tổ hợp', 'Permutations and combinations'],
-    p: { k: 15, max: 12 },
+    p: { k: 10, max: 12 },
     num: ['k', 'max'],
     check: { max: small },
     rows: ['đếm|?what', 'số_lượng|?cmp k', 'điểm|m_≤ max'],
     selects: { what: [['seg', 'đoạn thẳng'], ['vec', 'vectơ'], ['tri', 'tam giác']], cmp: [['=', '='], ['≥', '≥'], ['≤', '≤']] },
     text: (p, r, s) => {
       const w = { seg: ['đoạn thẳng nối 2 điểm', 'segments'], vec: ['vectơ khác vectơ-không có đầu, cuối là các điểm đó', 'non-zero vectors between them'], tri: ['tam giác có đỉnh là các điểm đó', 'triangles'] }[s.what];
-      return [`Trên đường tròn có m điểm (1 ≤ m ≤ ${show(p.max)}). Tìm <b>m</b> để số ${w[0]} ${s.cmp} ${show(p.k)}.`, `There are m points on a circle (1 ≤ m ≤ ${show(p.max)}). Find <b>m</b> so that the number of ${w[1]} is ${s.cmp} ${show(p.k)}.`];
+      return [`Trên đường tròn có m điểm (1 ≤ m ≤ ${show(p.max)}). Tìm <b>m</b> để số ${w[0]} ${WORDS[s.cmp][0]} ${show(p.k)}.`, `There are m points on a circle (1 ≤ m ≤ ${show(p.max)}). Find <b>m</b> so that the number of ${w[1]} is ${WORDS[s.cmp][1]} ${show(p.k)}.`];
     },
     conds: (p, r, s) => {
       const k = p.k[0];
@@ -520,7 +523,7 @@
       pts.forEach((a) => d.dot(a));
       d.badge(`m = ${n}: ${CHOOSE[v.what](n)}`);
     },
-    want: '{6}',
+    want: '{5}',
   });
 
   const binom = (n, k) => (k < 0 || k > n ? 0 : ints(1, k).reduce((r, i) => (r * (n - i + 1)) / i, 1));
@@ -533,7 +536,9 @@
     ops: ALL_OPS,
     text: (p, r) => {
       const inner = sum([[p.a, ''], [p.b, 'x']]);
-      return [`Tìm <b>m</b> để hệ số của x^${show(p.j)} trong khai triển (${inner})^${show(p.n)} ${r} ${show(p.k)}.`, `Find <b>m</b> so that the coefficient of x^${show(p.j)} in (${inner})^${show(p.n)} ${r} ${show(p.k)}.`];
+      const power = `x<sup>${show(p.j)}</sup>`;
+      const expr = `(${inner})<sup>${show(p.n)}</sup>`;
+      return [`Gọi c là hệ số của ${power} trong khai triển ${expr}. Tìm <b>m</b> để c ${r} ${show(p.k)}.`, `Let c be the coefficient of ${power} in ${expr}. Find <b>m</b> so that c ${r} ${show(p.k)}.`];
     },
     conds: (p, r) => {
       const [n, j] = [p.n[0], p.j[0]];
@@ -549,7 +554,7 @@
       });
       d.line(0, 1, v.k, C.B, 1.5, [6, 5]);
     },
-    want: '{−2} ∪ {2}',
+    want: '{−2; 2}',
   });
 
   q('g10b26', {
@@ -584,7 +589,7 @@
   const ways = (s, f, how) => ints(1, f).reduce((n, i) => n + ints(1, f).filter((j) => (how === '=' ? i + j === s : how === '≤' ? i + j <= s : i + j >= s)).length, 0);
   q('g10b27', {
     name: ['Tổng hai xúc xắc', 'Sum of two dice'],
-    p: { f: 6, k: 5 },
+    p: { f: 6, k: 6 },
     num: ['f', 'k'],
     check: { f: (v) => Number.isInteger(v) && v >= 2 && v <= 12 },
     rows: ['số_mặt|f', '*tổng|?how m', 'n(A)|?cmp k'],
@@ -610,6 +615,6 @@
       }
       d.badge(`n(A) = ${ways(s, v.f, v.how)}`);
     },
-    want: '{6} ∪ {8}',
+    want: '{7}',
   });
 })();
