@@ -1,7 +1,8 @@
 // Grade 11 lesson questions.
 (function () {
   'use strict';
-  const { question: q, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, isInt, num, P3, C, rgba, clamp, L } = window.Q;
+  const { V, commonPerpendicular } = window.Space;
+  const { question: q, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, isInt, num, space, C, rgba, clamp, L } = window.Q;
 
   const OPS = ['>', '≥', '<', '≤'];
   const ALL_OPS = ['=', '>', '≥', '<', '≤'];
@@ -27,7 +28,12 @@
     return (Math.acos(clamp(acute ? Math.abs(c) : c, -1, 1)) * 180) / Math.PI;
   };
   const planeText = (p, a, b, c, d) => `${sum([[p[a], 'x'], [p[b], 'y'], [p[c], 'z'], [p[d], '']])} = 0`;
-  const space = (points) => ({ space: true, fit: (v) => [...points(v), [0, 0, 0], [0, 0, -1.8], [2.5, 2.5, 2.5]].map(P3) });
+  // foot of the perpendicular from M to the plane ax + by + cz + e = 0
+  const footOn = ([a, b, c, e], M) => V.sub(M, V.scale([a, b, c], (ndot([a, b, c], M) + e) / ndot([a, b, c], [a, b, c])));
+  // the foot of the origin keeps a moving plane in the picture
+  const planeFit = (v, ...keys) => footOn(val(v, ...keys), [0, 0, 0]);
+  const acute = (u, v) => (ndot(u, v) < 0 ? V.scale(v, -1) : v);
+  const AROUND = [[-2.2, -2.2, -2.2], [2.2, 2.2, 2.2]];
   const angleTest = { theta: (v) => v >= 0 && v <= 90 };
 
   // ---------- chapter: trigonometry ----------
@@ -292,9 +298,15 @@
     },
     draw(d, v) {
       const pts = four(v);
-      d.poly3(pts.slice(0, 3), C.B, 0.14);
-      pts.forEach((a, i) => pts.slice(i + 1).forEach((b) => d.seg3(a, b, C.A, 2)));
-      pts.forEach((p, i) => { d.dot3(p); d.label3(p, 'ABCD'[i]); });
+      const [A, B, Cp, D] = pts;
+      d.poly3([A, B, Cp], C.B, 0.22);
+      for (const [p, q] of [[A, B], [B, Cp], [Cp, A]]) d.face3([p, q, D], C.A, 0.1);
+      for (const p of [A, B, Cp]) d.seg3(p, D, C.A, 2.5);
+      pts.forEach((p, i) => { d.dot3(p, i < 3 ? C.B : C.inter); d.label3(p, 'ABCD'[i]); });
+      // height of D above the plane ABC
+      const n = V.cross(V.sub(B, A), V.sub(Cp, A));
+      if (V.unit(n)) d.seg3(D, footOn([...n, -ndot(n, A)], D), C.inter, 1.8, [5, 4]);
+      d.badge(`V = ${num(Math.abs(ndot(n, V.sub(D, A))) / 6)}`);
     },
     want: '(−∞; 0) ∪ (0; +∞)',
   });
@@ -309,11 +321,32 @@
   };
   const twoLines = {
     ...space((v) => [val(v, 'px', 'py', 'pz'), val(v, 'qx', 'qy', 'qz')]),
+    // seen along the common perpendicular, the angle between the lines has its true size
+    look: (v) => V.cross(val(v, 'ux', 'uy', 'uz'), val(v, 'vx', 'vy', 'vz')),
     draw(d, v) {
+      const [P, u, Q, w] = [val(v, 'px', 'py', 'pz'), val(v, 'ux', 'uy', 'uz'), val(v, 'qx', 'qy', 'qz'), val(v, 'vx', 'vy', 'vz')];
       d.axes3();
-      d.line3(val(v, 'px', 'py', 'pz'), val(v, 'ux', 'uy', 'uz'), C.B, 'd₁');
-      d.line3(val(v, 'qx', 'qy', 'qz'), val(v, 'vx', 'vy', 'vz'), C.A, 'd₂');
-      d.badge(`(d₁, d₂) = ${num(angleBetween(val(v, 'ux', 'uy', 'uz'), val(v, 'vx', 'vy', 'vz'), true))}°`);
+      d.line3(P, u, C.B, 'd₁');
+      d.line3(Q, w, C.A, 'd₂');
+      const feet = commonPerpendicular(P, u, Q, w);
+      let gap = V.unit(u) ? V.len(V.cross(V.sub(Q, P), V.unit(u))) : NaN; // parallel lines
+      if (feet) {
+        const [E, F] = feet;
+        gap = V.len(V.sub(F, E));
+        if (d.inBall(E) && d.inBall(F)) {
+          if (gap > 1e-3) {
+            // slide d₂ along the common perpendicular until it meets d₁
+            d.seg3(E, F, C.inter, 2.5);
+            d.angle3(E, u, V.sub(F, E), C.inter, 0.12);
+            d.angle3(F, w, V.sub(E, F), C.inter, 0.12);
+            d.line3(E, w, C.A, '', { dash: [6, 6], faint: true });
+          }
+          d.dot3(E, C.inter, 5);
+          d.dot3(F, C.inter, 5);
+          d.angle3(E, u, acute(u, w), C.yes, 0.26);
+        }
+      }
+      d.badge(`${L('góc', 'angle')} = ${num(angleBetween(u, w, true))}°   d = ${num(gap)}`);
     },
   };
 
@@ -340,7 +373,9 @@
   });
 
   q('g11b12', {
-    ...space((v) => [val(v, 'px', 'py', 'pz')]),
+    ...space((v) => [val(v, 'px', 'py', 'pz'), planeFit(v, 'a', 'b', 'c', 'e')], AROUND),
+    look: (v) => V.cross(val(v, 'a', 'b', 'c'), val(v, 'ux', 'uy', 'uz')),
+    cam: [-35, 20],
     name: ['Đường thẳng và mặt phẳng', 'Line and plane'],
     p: { px: 0, py: 0, pz: 2, ux: 1, uy: 1, uz: 'm-2', a: 0, b: 0, c: 1, e: 0 },
     rows: ['d qua|( px ; py ; pz )', 'u =|( ux ; uy ; uz )', '*(P):|a x_+ b y_+', '*|c z_+ e =_0'],
@@ -360,17 +395,27 @@
     },
     draw(d, v) {
       d.axes3();
-      d.plane3(val(v, 'a', 'b', 'c', 'e'), C.B, '(P)');
-      const M = val(v, 'px', 'py', 'pz');
-      d.line3(M, val(v, 'ux', 'uy', 'uz'), C.A, 'd');
-      d.dot3(M);
+      const P = val(v, 'a', 'b', 'c', 'e');
+      const [M, u] = [val(v, 'px', 'py', 'pz'), val(v, 'ux', 'uy', 'uz')];
+      d.dot3(M, C.A);
+      d.label3(M, 'M');
+      const speed = ndot(P.slice(0, 3), u);
+      const I = V.sub(M, V.scale(u, (ndot(P.slice(0, 3), M) + v.e) / speed));
+      d.plane3(P, C.B, '(P)', 'n', I);
+      d.line3(M, u, C.A, 'd', { reach: I });
+      if (Math.abs(speed) > 1e-6) d.dot3(I);
+      else d.seg3(M, footOn(P, M), C.inter, 1.8, [5, 4]);
+      d.badge(`u·n = ${num(speed)}`);
     },
     want: '{2}',
   });
 
   const PLANES = ['a1', 'b1', 'c1', 'd1', 'a2', 'b2', 'c2', 'd2'];
   q('g11b13', {
-    ...space(() => []),
+    ...space((v) => [planeFit(v, 'a1', 'b1', 'c1', 'd1'), planeFit(v, 'a2', 'b2', 'c2', 'd2')], AROUND),
+    look: (v) => V.cross(val(v, 'a1', 'b1', 'c1'), val(v, 'a2', 'b2', 'c2')),
+    cam: [-52, 20],
+    zoom: 1,
     name: ['Vị trí tương đối hai mặt phẳng', 'How two planes sit'],
     p: Object.fromEntries(PLANES.map((k, i) => [k, [0, 0, 1, 0, 'm-1', 0, 1, -3][i]])),
     rows: ['(P):|a1 x_+ b1 y_+', '|c1 z_+ d1 =_0', '*(Q):|a2 x_+ b2 y_+', '*|c2 z_+ d2 =_0'],
@@ -390,14 +435,15 @@
     },
     draw(d, v) {
       d.axes3();
-      d.plane3(val(v, 'a1', 'b1', 'c1', 'd1'), C.B, '(P)');
-      d.plane3(val(v, 'a2', 'b2', 'c2', 'd2'), C.A, '(Q)');
+      d.plane3(val(v, 'a1', 'b1', 'c1', 'd1'), C.B, '(P)', 'n₁');
+      d.plane3(val(v, 'a2', 'b2', 'c2', 'd2'), C.A, '(Q)', 'n₂');
     },
     want: '{1}',
   });
 
   q('g11b14', {
     ...space((v) => [val(v, 'ax', 'ay', 'az'), val(v, 'bx', 'by', 'bz')]),
+    cam: [-58, 20],
     name: ['Phép chiếu song song', 'Parallel projection'],
     p: { ax: 0, ay: 0, az: 0, bx: 'm', by: 0, bz: 3, lx: 1, ly: 0, lz: 1 },
     rows: ['A =|( ax ; ay ; az )', 'B =|( bx ; by ; bz )', '*phương_l|( lx ; ly ; lz )'],
@@ -417,11 +463,15 @@
       const [A, B, l] = [val(v, 'ax', 'ay', 'az'), val(v, 'bx', 'by', 'bz'), val(v, 'lx', 'ly', 'lz')];
       const image = (p) => p.map((x, i) => x - (p[2] / l[2]) * l[i]);
       const [A2, B2] = [image(A), image(B)];
+      d.plane3([0, 0, 1, 0], C.B, '', '', V.mix(A2, B2, 0.5));
+      if (V.unit(l)) d.arrow3([0, 0, 0], V.scale(V.unit(l), d.R * 0.45), C.inter, 'l');
       d.seg3(A, B, C.A, 3);
       d.seg3(A, A2, C.inter, 1.5, [6, 5]);
       d.seg3(B, B2, C.inter, 1.5, [6, 5]);
       d.seg3(A2, B2, C.B, 5);
       d.dot3(A); d.dot3(B); d.label3(A, 'A'); d.label3(B, 'B');
+      d.dot3(A2, C.B, 5); d.dot3(B2, C.B, 5); d.label3(B2, 'B′', C.B);
+      if (V.len(V.sub(A, A2)) > 1e-6) d.label3(A2, 'A′', C.B);
       d.badge(`A′B′ = ${num(Math.hypot(...A2.map((x, i) => x - B2[i])))}`);
     },
     want: '{3}',
@@ -596,6 +646,7 @@
 
   q('g11b22', {
     ...twoLines,
+    cam: [-22, 24],
     name: ['Hai đường thẳng vuông góc', 'Perpendicular lines'],
     p: lineParams([0, 0, 0, 1, 'm', 2, 1, 0, 0, 2, 1, -2]),
     rows: lineRows,
@@ -615,13 +666,16 @@
   });
 
   const linePlane = {
-    ...space(() => []),
+    ...space(() => [], AROUND),
+    // side view: the plane becomes a line and the angle has its true size
+    look: (v) => V.cross(val(v, 'ux', 'uy', 'uz'), val(v, 'a', 'b', 'c')),
     p: { ux: 2, uy: 0, uz: 'm', a: 1, b: 0, c: 2 },
     rows: ['u =|( ux ; uy ; uz )', '*(P):|a x_+ b y_+', '*|c z_= 0'],
   };
 
   q('g11b23', {
     ...linePlane,
+    cam: [-58, 20],
     name: ['Đường thẳng vuông góc mặt phẳng', 'Line perpendicular to a plane'],
     rels: [['perp', '⊥', 'vuông góc', 'perpendicular'], ['par', '∥', 'song song hoặc nằm trong', 'parallel or inside']],
     text: (p, r) => {
@@ -640,8 +694,10 @@
       const n = val(v, 'a', 'b', 'c');
       const u = val(v, 'ux', 'uy', 'uz');
       d.plane3([...n, 0], C.B, '(P)');
+      d.line3([0, 0, 0], u, C.A, '', { faint: true, dash: [6, 6] });
       d.arrow3([0, 0, 0], n, C.B, 'n');
       d.arrow3([0, 0, 0], u, C.A, 'u');
+      d.angle3([0, 0, 0], u, acute(u, n));
       d.badge(`(u, n) = ${num(angleBetween(u, n, true))}°`);
     },
     want: '{4}',
@@ -649,6 +705,7 @@
 
   q('g11b24', {
     ...linePlane,
+    cam: [-58, 20],
     name: ['Góc giữa đường thẳng và mặt phẳng', 'Line–plane angle'],
     p: { ux: 1, uy: 0, uz: 'm', a: 0, b: 0, c: 1, theta: 45 },
     num: ['theta'],
@@ -676,13 +733,18 @@
       const h = u.map((x, i) => x - k * n[i]);
       d.seg3([0, 0, 0], h, C.B, 2);
       d.seg3(h, u, C.inter, 1.5, [5, 4]);
+      if (V.len(V.sub(u, h)) > 1e-6) d.angle3(h, V.scale(h, -1), V.sub(u, h), C.inter, 0.1);
+      d.angle3([0, 0, 0], h, u, C.yes, 0.26);
       d.badge(`${L('góc', 'angle')} = ${num(90 - angleBetween(u, n, true))}°`);
     },
     want: '(−∞; −1] ∪ [1; +∞)',
   });
 
   q('g11b25', {
-    ...space(() => []),
+    ...space(() => [], AROUND),
+    // along the common line both planes become lines, so the angle has its true size
+    look: (v) => V.cross(val(v, 'a1', 'b1', 'c1'), val(v, 'a2', 'b2', 'c2')),
+    cam: [-60, 20],
     name: ['Góc giữa hai mặt phẳng', 'Angle between planes'],
     p: { a1: 0, b1: 0, c1: 1, a2: 1, b2: 0, c2: 'm-2', theta: 90 },
     num: ['theta'],
@@ -706,13 +768,23 @@
       const k = val(v, 'a2', 'b2', 'c2');
       d.plane3([...n, 0], C.B, '(P)');
       d.plane3([...k, 0], C.A, '(Q)');
+      // in each plane, the direction perpendicular to the common line
+      const w = V.cross(n, k);
+      if (V.unit(w)) {
+        let [a, b] = [V.unit(V.cross(w, n)), V.unit(V.cross(w, k))];
+        b = acute(a, b);
+        if (a[2] + b[2] < -1e-9) [a, b] = [V.scale(a, -1), V.scale(b, -1)]; // the upper of the two equal angles
+        for (const [e, color] of [[a, C.B], [b, C.A]]) d.seg3([0, 0, 0], V.scale(e, d.R * 0.6), color, 2.5);
+        d.angle3([0, 0, 0], a, b, C.yes, 0.28);
+      }
       d.badge(`((P), (Q)) = ${num(angleBetween(n, k, true))}°`);
     },
     want: '{2}',
   });
 
   q('g11b26', {
-    ...space((v) => [val(v, 'px', 'py', 'pz')]),
+    ...space((v) => [val(v, 'px', 'py', 'pz'), planeFit(v, 'a', 'b', 'c', 'e')], AROUND),
+    look: (v) => V.cross(val(v, 'a', 'b', 'c'), [0.6, -1, 0.3]),
     name: ['Khoảng cách đến mặt phẳng', 'Distance to a plane'],
     p: { px: 1, py: 1, pz: 'm-2', a: 0, b: 0, c: 1, e: 0, k: 3 },
     rows: ['M =|( px ; py ; pz )', '*(P):|a x_+ b y_+', '*|c z_+ e =_0', 'd(M,P)|so_với k'],
@@ -734,14 +806,17 @@
       const H = M.map((x, i) => x - k * n[i]);
       d.plane3([...n, v.e], C.B, '(P)');
       d.seg3(M, H, C.inter, 2, [5, 4]);
-      d.dot3(M); d.label3(M, 'M'); d.dot3(H, C.B);
+      d.dot3(M); d.label3(M, 'M'); d.dot3(H, C.B); d.label3(H, 'H', C.B);
+      if (Math.abs(k) > 1e-6) d.angle3(H, V.sub(M, H), V.cross(n, Math.abs(n[2]) > 1e-9 ? [1, 0, 0] : [0, 0, 1]), C.inter, 0.12);
       d.badge(`d = ${num(Math.abs(k) * Math.hypot(...n))}`);
     },
     want: '{−1; 5}',
   });
 
   q('g11b27', {
-    ...space((v) => [[v.a, v.b, 0], [v.a / 2, v.b / 2, v.h]]),
+    ...space((v) => [[v.a, v.b, 0], [v.a / 2, v.b / 2, v.h]], []),
+    cam: [24, 18],
+    zoom: 1,
     name: ['Thể tích khối chóp', 'Volume of a pyramid'],
     p: { a: 3, b: 3, h: 'm', k: 12 },
     rows: ['đáy|a ×', '|b', '*cao|h', 'V|so_với k'],
@@ -755,9 +830,20 @@
       const h = Math.max(0, v.h);
       const base = [[0, 0, 0], [v.a, 0, 0], [v.a, v.b, 0], [0, v.b, 0]];
       const top = [v.a / 2, v.b / 2, h];
-      d.poly3(base, C.B, 0.14);
-      for (const b of base) d.seg3(b, top, C.A, 2);
-      d.seg3([v.a / 2, v.b / 2, 0], top, C.inter, 1.5, [5, 4]);
+      const O = [v.a / 2, v.b / 2, 0];
+      d.poly3(base, C.B, 0.2);
+      if (h > 0) {
+        base.forEach((b, i) => {
+          d.face3([b, base[(i + 1) % 4], top], C.A, 0.12);
+          d.seg3(b, top, C.A, 2.5);
+        });
+        d.seg3(O, top, C.inter, 2, [5, 4]);
+        d.angle3(O, [0, 0, 1], [v.a, v.b, 0], C.inter, 0.12);
+        d.label3([v.a / 2, v.b / 2, h / 2], 'h', C.inter);
+        d.dot3(top);
+        d.label3(top, 'S');
+      }
+      base.forEach((b, i) => d.label3(b, 'ABCD'[i], C.B));
       d.badge(`V = ${num((v.a * v.b * h) / 3)}`);
     },
     want: '(0; 4]',

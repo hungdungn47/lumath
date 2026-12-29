@@ -25,6 +25,8 @@ Every lesson of grades 10–12 has at least one problem type (84 in total). The 
 
 The home page (`index.html`) explains what Lumath is, with one problem to try on the spot. The problem list (`problems.html`) has one card per problem type: pick a grade, jump to a textbook chapter, or search across all grades. `problems.html#g11` opens a grade and `problems.html#g11c5` a chapter. Clicking a card opens `visualize.html`; a link such as `visualize.html#exp/1` opens the second example of that tab.
 
+The 18 lessons about space (grade 11 chapters IV and VII, grade 12 chapters II and V) are drawn in 3D: drag the figure to turn it, double-click to reset, or use the buttons for the top, front and side views and for the angle that shows the answer best. Hidden edges are dashed, and where one line only passes in front of another the far one is broken.
+
 Every tab has editable parameters, the same m slider, play button, walkthrough and m-axis answer.
 
 The intervals module in detail:
@@ -50,7 +52,7 @@ Drag m and watch A slide along the number line. The overlap with B glows, and an
 - **Light, dark or match system:** follows your device's setting by default and switches live when it changes. Your choice is remembered, and switching plays a circular reveal from the button.
 - A starfield background (soft floating dust in light mode), particle bursts and glowing effects. With `prefers-reduced-motion` on, the stars stop drifting and the page animations are switched off.
 
-Keyboard: `Space` play/pause, `←` `→` nudge m (hold `Shift` for bigger steps), `R` reveal the answer.
+Keyboard: `Space` play/pause, `←` `→` nudge m (hold `Shift` for bigger steps), `R` reveal the answer, `W` `A` `S` `D` turn a 3D figure.
 
 ## Running it
 
@@ -89,6 +91,7 @@ js/solver.js        parsing, inequality solving, interval-set algebra (also runs
 js/problems.js      solvers for the other problem types (also runs in Node)
 js/problems-more.js solvers for the algebra, calculus and geometry types
 js/scene.js         canvas shell: status line, m-axis tracks, plot helpers, particles
+js/space.js         3D figures: camera, hidden lines, planes, solids, spheres (geometry also runs in Node)
 js/modules/         problem types; question-kit.js + q10–q12.js hold one question per lesson
 js/background.js    animated starfield behind the page
 js/curriculum.js    problem list outline: grade 10–12 chapters and lessons
@@ -106,6 +109,7 @@ tests/              Node tests for the solvers and translations
 node tests/solver.test.js   # 15 problems with known answers, plus parser checks
 node tests/problems.test.js # other problem types, checked against brute force
 node tests/modules.test.js  # every tab, example and question builds in both languages
+node tests/space.test.js    # hidden-line geometry, and every 3D lesson drawn from many angles
 node tests/i18n.test.js     # dictionaries match, every used key exists, Vietnamese output
 ```
 

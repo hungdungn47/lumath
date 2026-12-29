@@ -171,8 +171,9 @@
 
   // ---------- drawing on top of the plot helper ----------
 
-  // oblique projection for space figures: y recedes to the upper right
-  const P3 = ([x, y, z]) => [x + 0.5 * y, z + 0.35 * y];
+  // Spread into a spec to draw it in space (js/space.js). points(values) lists what must stay
+  // in the picture, besides the origin and a piece of the axes; cam is the first view.
+  const space = (points, base = [[0, 0, -1.8], [2.5, 2.5, 2.5]]) => ({ space: true, fit: (v) => [...points(v), [0, 0, 0], ...base] });
   const num = (v) => (Number.isFinite(v) ? dec(v) : '–');
 
   function pen(g, s) {
@@ -267,38 +268,6 @@
         const narrow = s.W < 620;
         s.textRight(text, s.W - 20, narrow ? 388 : 68, narrow ? s.W - 30 : s.W * 0.6, { color, size: narrow ? 11 : 13, weight: 600, font: MONO });
       },
-      // space figures
-      seg3: (a, b, color, width, dash) => d.seg(P3(a), P3(b), color, width, dash),
-      arrow3: (a, b, color, label) => d.arrow(P3(a), P3(b), color, label),
-      dot3: (p, color, r) => d.dot(P3(p), color, r),
-      label3: (p, text, color) => d.label(P3(p), text, color),
-      poly3: (pts, color, fill) => d.poly(pts.map(P3), color, fill),
-      // the line through p with direction u
-      line3(p, u, color, label) {
-        const n = Math.hypot(...u);
-        if (!(n > 1e-9)) return d.dot3(p, color);
-        const step = (k) => p.map((v, i) => v + (u[i] / n) * k);
-        d.seg3(step(-3), step(4), color);
-        if (label) d.label3(step(4), label, color);
-      },
-      // a patch of the plane Ax + By + Cz + D = 0
-      plane3([a, b, c, dd], color, label, half = 2.5) {
-        const nn = a * a + b * b + c * c;
-        if (!(nn > 1e-12)) return;
-        const o = [a, b, c].map((v) => (-dd * v) / nn);
-        const n = [a, b, c].map((v) => v / Math.sqrt(nn));
-        const seed = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-        const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-        const u = cross(n, seed).map((v, _, all) => v / Math.hypot(...all));
-        const w = cross(n, u);
-        const corner = (i, j) => o.map((v, k) => v + half * (i * u[k] + j * w[k]));
-        const pts = [corner(1, 1), corner(-1, 1), corner(-1, -1), corner(1, -1)];
-        d.poly3(pts, color, 0.16);
-        if (label) d.label3(pts[0], label, color);
-      },
-      axes3(n = 3) {
-        for (const [end, name] of [[[n, 0, 0], 'x'], [[0, n, 0], 'y'], [[0, 0, n], 'z']]) d.arrow3([0, 0, 0], end, rgba(C.axis, 0.8), name);
-      },
     };
     return d;
   }
@@ -306,8 +275,7 @@
   // Frame the points of interest, gathered at the values of m where the answer changes,
   // so the picture does not rescale while m moves.
   function frame(spec, valuesAt, criticals) {
-    const ms = criticals.length ? [criticals[0] - 1, ...criticals, criticals[criticals.length - 1] + 1] : [-2, 0, 2];
-    const pts = ms.flatMap((m) => spec.fit(valuesAt(m), m)).filter((p) => p.every(Number.isFinite));
+    const pts = around(criticals).flatMap((m) => spec.fit(valuesAt(m), m)).filter((p) => p.every(Number.isFinite));
     return [0, 1].map((k) => {
       const vs = pts.map((p) => clamp(p[k], -60, 60));
       let lo = Math.min(...vs, 0);
@@ -317,16 +285,66 @@
     });
   }
 
-  function makeView(spec, valuesAt, rel, criticals) {
+  // values of m whose figures must fit in the picture
+  const around = (cr) => (cr.length ? [cr[0] - 1, ...cr, cr[cr.length - 1] + 1] : [-2, 0, 2]);
+
+  const cameras = {}; // one per lesson, so editing a number keeps the chosen angle
+
+  function makeSpaceView(id, spec, valuesAt, rel, criticals) {
+    const ball = Space.ballAround(around(criticals).flatMap((m) => spec.fit(valuesAt(m), m)));
+    const cam = (cameras[id] = cameras[id] || new Space.Camera(spec.cam));
+    const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const plot = (s) => {
+      // the edge of the ball is rarely used, except sideways on a phone
+      const half = ball.r * Math.max(spec.zoom || 0.82, s.W < 420 ? 1 : 0);
+      const range = [-half, half];
+      return s.plot({ x: 8, y: 84, w: s.W - 16, h: view.height - 118 }, range, range, { equal: true });
+    };
+    const view = {
+      cam,
+      get height() {
+        return window.innerWidth < 620 ? 430 : 540;
+      },
+      draw(s) {
+        const g = plot(s);
+        const d = Space.addSpace(pen(g, s), g, s, cam, ball, { C, rgba });
+        spec.draw(d, valuesAt(s.m), s.m, rel);
+        d.flush();
+      },
+      step(s, dt) {
+        if (!cam.shown) {
+          // swing into place once: shows that the figure has depth and can be turned
+          cam.shown = true;
+          if (!still()) {
+            cam.turn(-0.9, 0.15);
+            cam.goTo(cam.home);
+          }
+        }
+        cam.step(dt);
+      },
+      // named views; 'key' is the direction that shows the lesson's angle or distance best
+      hasKey: !!spec.look,
+      show(name, m) {
+        if (name === 'key') cam.lookAlong(spec.look(valuesAt(m)), still());
+        else cam.goTo({ home: cam.home, top: [0, Math.PI / 2], front: [0, 0], side: [Math.PI / 2, 0] }[name], still());
+      },
+      focusPoint(s) {
+        const g = plot(s);
+        return [g.X(0), g.Y(0)];
+      },
+    };
+    return view;
+  }
+
+  function makeView(id, spec, valuesAt, rel, criticals) {
+    if (spec.space) return makeSpaceView(id, spec, valuesAt, rel, criticals);
     const [x, y] = frame(spec, valuesAt, criticals);
-    const equal = spec.equal || spec.space;
-    const axes = !(spec.bare || spec.space);
-    const plot = (s) => s.plot({ x: 8, y: 84, w: s.W - 16, h: 292 }, x, y, { equal });
+    const plot = (s) => s.plot({ x: 8, y: 84, w: s.W - 16, h: 292 }, x, y, { equal: spec.equal });
     return {
       height: 410,
       draw(s) {
         const g = plot(s);
-        if (axes) g.axes();
+        if (!spec.bare) g.axes();
         spec.draw(pen(g, s), valuesAt(s.m), s.m, rel);
       },
       focusPoint(s) {
@@ -359,6 +377,8 @@
   //       selects {key: [[value, label]]} · rels [[key, symbol, vi, en]] or ops ['>', …] ·
   //       text(p, rel, state) → [vi, en] · conds(p, rel, state) → [[vi, en, condition]] ·
   //       fit(values) → points · draw(pen, values, m, rel) · want (answer for the defaults)
+  //       in space: …space(points) · cam [yaw, pitch] in degrees · look(values) → direction ·
+  //       zoom (half the picture height, as a part of the radius that holds the points)
   function question(lessonId, spec) {
     const id = 'q-' + lessonId;
     const keys = Object.keys(spec.p);
@@ -412,7 +432,7 @@
         const [tv, te] = spec.text(p, rel, state);
         return {
           R,
-          view: makeView(spec, valuesAt, rel, R.criticals),
+          view: makeView(id, spec, valuesAt, rel, R.criticals),
           check,
           statement: `<span class="q">${L('Đề bài', 'Problem')}</span>${L(tv, te)}`,
           intro: t('q.intro'),
@@ -422,5 +442,5 @@
     });
   }
 
-  window.Q = { question, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, isInt, P3, num, C, rgba, clamp, L };
+  window.Q = { question, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, whole, ints, isInt, space, num, C, rgba, clamp, L };
 })();

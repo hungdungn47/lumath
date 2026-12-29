@@ -94,6 +94,7 @@
       const tick = (now) => {
         this.time = Math.max(0, now - start) / 1000;
         this.m = this.from + (span * (1 - Math.cos(phase0 + this.time * 1.3))) / 2;
+        this.sway = 0.4 * Math.sin(this.time * 0.9); // space figures turn a little
         this.redraw();
         this.frame = this.cv.isConnected && requestAnimationFrame(tick);
       };
@@ -103,7 +104,7 @@
     stop() {
       if (!this.frame) return;
       cancelAnimationFrame(this.frame);
-      this.frame = this.time = 0;
+      this.frame = this.time = this.sway = 0;
       this.m = this.rest;
       this.redraw();
     }

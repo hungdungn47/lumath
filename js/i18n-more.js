@@ -248,6 +248,6 @@ I18n.add(
 
 // shared strings of the one-per-lesson questions
 I18n.add(
-  { 'q.hint': 'Boxes take a number or an expression in m, such as <code>m-1</code> or <code>2m+3</code>. Counts, angles and bounds take numbers only.', 'q.goal': 'requirement', 'q.intro': 'Every condition below must hold. Drag m to test it on the picture.' },
-  { 'q.hint': 'Ô nhập nhận số hoặc biểu thức theo m, ví dụ <code>m-1</code>, <code>2m+3</code>. Số đếm, góc và cận chỉ nhận số.', 'q.goal': 'yêu cầu', 'q.intro': 'Tất cả điều kiện dưới đây phải đúng. Kéo m để kiểm tra trên hình.' },
+  { 'view.home': '3D', 'view.key': 'Best angle', 'view.top': 'Top', 'view.front': 'Front', 'view.side': 'Side', 'view.drag': 'Drag the figure to turn it', 'q.hint': 'Boxes take a number or an expression in m, such as <code>m-1</code> or <code>2m+3</code>. Counts, angles and bounds take numbers only.', 'q.goal': 'requirement', 'q.intro': 'Every condition below must hold. Drag m to test it on the picture.' },
+  { 'view.home': '3D', 'view.key': 'Góc rõ nhất', 'view.top': 'Trên', 'view.front': 'Trước', 'view.side': 'Cạnh', 'view.drag': 'Kéo hình để xoay', 'q.hint': 'Ô nhập nhận số hoặc biểu thức theo m, ví dụ <code>m-1</code>, <code>2m+3</code>. Số đếm, góc và cận chỉ nhận số.', 'q.goal': 'yêu cầu', 'q.intro': 'Tất cả điều kiện dưới đây phải đúng. Kéo m để kiểm tra trên hình.' },
 );
