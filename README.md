@@ -91,6 +91,7 @@ js/scene.js         canvas shell: status line, m-axis tracks, plot helpers, part
 js/modules/         problem types; question-kit.js + q10–q12.js hold one question per lesson
 js/background.js    animated starfield behind the page
 js/curriculum.js    home page outline: grade 10–12 chapters and lessons
+js/thumbs.js        pictures on the problem cards, drawn by the modules
 js/catalog.js       the home page list
 js/reader.js        input parsing shared by both pages
 js/app.js           shared UI: tabs, problem builder, slider, play, walkthrough, step cards

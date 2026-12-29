@@ -46,6 +46,7 @@
   };
   // Mutated in place on theme change so every holder of SceneColors sees the new palette.
   const C = { ...PALETTES[Theme.resolved] };
+  Theme.onChange((theme) => Object.assign(C, PALETTES[theme]));
   const FONT = '"Space Grotesk", ui-sans-serif, system-ui, sans-serif';
   const MONO = '"JetBrains Mono", ui-monospace, monospace';
   const PAINT_N = 600;
@@ -90,8 +91,7 @@
       this.W = 800;
       this.H = 600;
       new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
-      Theme.onChange((theme) => {
-        Object.assign(C, PALETTES[theme]);
+      Theme.onChange(() => {
         if (this.tracks) this.recolor();
       });
       this.resize();

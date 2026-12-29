@@ -20,7 +20,7 @@ assert.deepStrictEqual(missingEn, [], 'keys missing in en: ' + missingEn);
 console.log(`ok   en and vi both have ${en.length} keys`);
 
 // 2. Every literal key referenced in code / HTML exists.
-const jsFiles = ['app.js', 'scene.js', 'solver.js', 'problems.js', 'problems-more.js', 'catalog.js', 'reader.js', ...fs.readdirSync(path.join(__dirname, '../js/modules')).map((f) => 'modules/' + f)];
+const jsFiles = ['app.js', 'scene.js', 'solver.js', 'problems.js', 'problems-more.js', 'catalog.js', 'reader.js', 'thumbs.js', ...fs.readdirSync(path.join(__dirname, '../js/modules')).map((f) => 'modules/' + f)];
 const used = new Set();
 for (const f of [...jsFiles.map((f) => 'js/' + f), 'index.html', 'visualize.html']) {
   const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

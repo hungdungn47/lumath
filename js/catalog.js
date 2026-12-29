@@ -67,6 +67,7 @@
     text.innerHTML = mod.build(state, makeReader(state)).statement;
     text.querySelector('.q')?.remove();
     a.append(text);
+    Thumbs.add(a, mod, preset);
     return a;
   }
 
