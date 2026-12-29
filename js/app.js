@@ -182,6 +182,7 @@
     cancelWalk();
     stopTween();
     scene.setProblem(built.view, R);
+    showViews();
 
     slider.min = scene.mMin;
     slider.max = scene.mMax;
@@ -417,7 +418,51 @@
       stopPlay();
       const d = (e.shiftKey ? 1 : 0.1) * (e.code === 'ArrowLeft' ? -1 : 1);
       scene.targetM = Math.max(scene.mMin, Math.min(scene.mMax, Math.round((scene.targetM + d) * 100) / 100));
+    } else if (scene.view?.cam && 'wasd'.includes(e.key.toLowerCase())) {
+      const [yaw, pitch] = { a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] }[e.key.toLowerCase()];
+      scene.view.cam.turn(yaw * 0.12, pitch * 0.12);
     } else if (e.key === 'r' || e.key === 'R') reveal();
+  });
+
+  // ---------- turning a space figure ----------
+
+  const canvas = $('#scene');
+  const views = $('#views');
+
+  function showViews() {
+    const { cam, hasKey, height } = scene.view;
+    views.hidden = !cam;
+    canvas.classList.toggle('turns', !!cam);
+    views.style.top = `${height - 40}px`;
+    views.querySelector('[data-view="key"]').hidden = !hasKey;
+  }
+  window.addEventListener('resize', () => scene.view && showViews());
+
+  views.addEventListener('click', (e) => {
+    const name = e.target.dataset.view;
+    if (name) scene.view.show(name, scene.m);
+  });
+
+  let grab = null; // last pointer position while dragging
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!scene.view?.cam || e.button || e.offsetY > scene.view.height) return;
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('turning');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!grab || e.pointerId !== grab.id || !scene.view.cam) return;
+    scene.view.cam.turn((grab.x - e.clientX) * 0.009, (e.clientY - grab.y) * 0.009);
+    [grab.x, grab.y] = [e.clientX, e.clientY];
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, () => {
+      grab = null;
+      canvas.classList.remove('turning');
+    });
+  }
+  canvas.addEventListener('dblclick', (e) => {
+    if (scene.view?.cam && e.offsetY <= scene.view.height) scene.view.show('home');
   });
 
   // ---------- walkthrough ----------

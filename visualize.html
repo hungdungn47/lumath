@@ -94,7 +94,17 @@
           <section class="panel statement" id="statement"></section>
 
           <section class="panel stage">
-            <div class="canvas-wrap"><canvas id="scene"></canvas></div>
+            <div class="canvas-wrap">
+              <canvas id="scene"></canvas>
+              <div class="views" id="views" hidden>
+                <button data-view="home" data-i18n="view.home"></button>
+                <button data-view="key" data-i18n="view.key"></button>
+                <button data-view="top" data-i18n="view.top"></button>
+                <button data-view="front" data-i18n="view.front"></button>
+                <button data-view="side" data-i18n="view.side"></button>
+                <span data-i18n="view.drag"></span>
+              </div>
+            </div>
             <div class="controls">
               <button id="play" class="icon-btn" data-i18n-title="btn.play">▶</button>
               <div class="slider-wrap">
@@ -123,6 +133,7 @@
     <script src="js/reader.js"></script>
     <script src="js/background.js"></script>
     <script src="js/scene.js"></script>
+    <script src="js/space.js"></script>
     <script>window.Modules = [];</script>
     <script src="js/modules/intervals.js"></script>
     <script src="js/modules/quadratic.js"></script>

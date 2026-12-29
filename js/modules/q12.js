@@ -1,7 +1,8 @@
 // Grade 12 lesson questions.
 (function () {
   'use strict';
-  const { question: q, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, ints, num, P3, C, rgba, clamp, L } = window.Q;
+  const { V } = window.Space;
+  const { question: q, WORDS, add, sub, neg, mul, sq, at, roots, show, paren, sum, tuple, isZero, cond, cmp, and, or, rootCmp, quad, ints, num, space, C, rgba, clamp, L } = window.Q;
 
   const rad = (deg) => (deg * Math.PI) / 180;
   const snap = (x) => Math.round(x * 1e12) / 1e12;
@@ -11,7 +12,9 @@
   const dot = (u, v) => add(...u.map((x, i) => mul(x, v[i])));
   const notNull = (vs) => or(...vs.map((x) => cmp(x, '≠')));
   const ndot = (u, v) => u.reduce((s, x, i) => s + x * v[i], 0);
-  const space = (points) => ({ space: true, fit: (v) => [...points(v), [0, 0, 0], [0, 0, -1.8], [2.5, 2.5, 2.5]].map(P3) });
+  const AROUND = [[-2.2, -2.2, -2.2], [2.2, 2.2, 2.2]];
+  // the foot of the origin on (P) keeps the moving plane in the picture
+  const planeFit = (v) => V.scale([v.a, v.b, v.c], -v.e / (v.a ** 2 + v.b ** 2 + v.c ** 2));
   const planeText = (p, a, b, c, d) => `${sum([[p[a], 'x'], [p[b], 'y'], [p[c], 'z'], [p[d], '']])} = 0`;
   // compare a numeric function of m with zero
   const sign = (f, r) => (m) => {
@@ -111,8 +114,9 @@
       d.axes3();
       const a = val(v, 'x', 'y', 'z');
       const sa = a.map((x) => x * v.s);
+      d.box3([0, 0, 0], sa, C.A);
       d.arrow3([0, 0, 0], sa, C.A, 's·a');
-      d.arrow3([0, 0, 0], a, C.B, 'a');
+      d.arrow3([0, 0, 0], a, C.B, 'a', 4.5);
       d.badge(`|s·a| = ${num(Math.hypot(...sa))}`);
     },
     want: '{−2; 2}',
@@ -135,7 +139,9 @@
     draw(d, v) {
       d.axes3();
       const [M, N] = [val(v, 'ax', 'ay', 'az'), val(v, 'bx', 'by', 'bz')];
-      d.seg3(M, N, C.A, 2.5);
+      // MN is the diagonal of a box whose sides are the coordinate differences
+      d.box3(M, N);
+      d.seg3(M, N, C.A, 3);
       d.dot3(M); d.label3(M, 'M'); d.dot3(N, C.B); d.label3(N, 'N');
       d.badge(`MN² = ${num(ndot(M.map((x, i) => x - N[i]), M.map((x, i) => x - N[i])))}`);
     },
@@ -144,6 +150,8 @@
 
   q('g12b8', {
     ...space((v) => [val(v, 'ax', 'ay', 'az'), val(v, 'bx', 'by', 'bz')]),
+    look: (v) => V.cross(val(v, 'ax', 'ay', 'az'), val(v, 'bx', 'by', 'bz')),
+    cam: [-20, 24],
     name: ['Tích vô hướng trong không gian', 'Dot product in space'],
     p: { ax: 'm', ay: 1, az: 2, bx: 1, by: 'm', bz: -1, k: 4 },
     rows: ['a =|( ax ; ay ; az )', '*b =|( bx ; by ; bz )', 'a·b|so_với k'],
@@ -156,8 +164,11 @@
     draw(d, v) {
       d.axes3();
       const [a, b] = [val(v, 'ax', 'ay', 'az'), val(v, 'bx', 'by', 'bz')];
+      d.drop3(a, C.A);
+      d.drop3(b, C.B);
       d.arrow3([0, 0, 0], a, C.A, 'a');
       d.arrow3([0, 0, 0], b, C.B, 'b');
+      d.angle3([0, 0, 0], a, b);
       d.badge(`a·b = ${num(ndot(a, b))}`);
     },
     want: '{3}',
@@ -309,7 +320,8 @@
   });
 
   q('g12b14', {
-    ...space((v) => [val(v, 'px', 'py', 'pz')]),
+    ...space((v) => [val(v, 'px', 'py', 'pz'), planeFit(v)], AROUND),
+    look: (v) => V.cross(val(v, 'a', 'b', 'c'), [0.6, -1, 0.3]),
     name: ['Khoảng cách từ điểm đến mặt phẳng', 'Point to plane distance'],
     p: { px: 0, py: 0, pz: 0, a: 1, b: 2, c: 2, e: '-m', k: 2 },
     rows: ['M =|( px ; py ; pz )', '*(P):|a x_+ b y_+', '*|c z_+ e =_0', 'd(M,P)|so_với k'],
@@ -331,14 +343,20 @@
       const H = M.map((x, i) => x - k * n[i]);
       d.plane3([...n, v.e], C.B, '(P)');
       d.seg3(M, H, C.inter, 2, [5, 4]);
-      d.dot3(M); d.label3(M, 'M'); d.dot3(H, C.B); d.label3(H, 'H');
+      d.dot3(M); d.label3(M, 'M'); d.dot3(H, C.B); d.label3(H, 'H', C.B);
+      if (Math.abs(k) > 1e-6) d.angle3(H, V.sub(M, H), V.cross(n, Math.abs(n[2]) > 1e-9 ? [1, 0, 0] : [0, 0, 1]), C.inter, 0.12);
       d.badge(`d = ${num(Math.abs(k) * Math.hypot(...n))}`);
     },
     want: '(−6; 6)',
   });
 
+  const meet = (v) => {
+    const [n, P, u] = [val(v, 'a', 'b', 'c'), val(v, 'px', 'py', 'pz'), val(v, 'ux', 'uy', 'uz')];
+    return V.add(P, V.scale(u, -(ndot(n, P) + v.e) / ndot(n, u)));
+  };
   q('g12b15', {
-    ...space((v) => [val(v, 'px', 'py', 'pz')]),
+    ...space((v) => [val(v, 'px', 'py', 'pz'), planeFit(v), meet(v)], AROUND),
+    look: (v) => V.cross(val(v, 'a', 'b', 'c'), val(v, 'ux', 'uy', 'uz')),
     name: ['Giao của đường thẳng và mặt phẳng', 'Line meets plane'],
     p: { px: 1, py: 0, pz: 3, ux: 1, uy: 2, uz: -1, a: 0, b: 0, c: 1, e: '-m', k: 0 },
     rows: ['d qua|( px ; py ; pz )', 'u =|( ux ; uy ; uz )', '*(P):|a x_+ b y_+', '*|c z_+ e =_0', 'giao_điểm|?axis ?cmp k'],
@@ -361,18 +379,20 @@
       const n = val(v, 'a', 'b', 'c');
       const P = val(v, 'px', 'py', 'pz');
       const u = val(v, 'ux', 'uy', 'uz');
-      d.plane3([...n, v.e], C.B, '(P)');
-      d.line3(P, u, C.A, 'd');
-      const t = -(ndot(n, P) + v.e) / ndot(n, u);
-      const I = P.map((x, i) => x + t * u[i]);
-      d.dot3(I);
-      d.badge(Number.isFinite(t) ? `I(${I.map(num).join('; ')})` : L('không cắt', 'no single point'));
+      const I = meet(v);
+      d.plane3([...n, v.e], C.B, '(P)', '', I);
+      d.line3(P, u, C.A, 'd', { reach: I });
+      d.dot3(P, C.A, 5); d.label3(P, 'M');
+      d.dot3(I); d.label3(I, 'I', C.inter); d.drop3(I);
+      d.badge(I.every(Number.isFinite) ? `I(${I.map(num).join('; ')})` : L('không cắt', 'no single point'));
     },
     want: '(−∞; 4)',
   });
 
   q('g12b16', {
     ...space((v) => [val(v, 'ux', 'uy', 'uz'), val(v, 'vx', 'vy', 'vz')]),
+    look: (v) => V.cross(val(v, 'ux', 'uy', 'uz'), val(v, 'vx', 'vy', 'vz')),
+    cam: [-50, 24],
     name: ['Góc giữa hai đường thẳng', 'Angle between lines'],
     p: { ux: 1, uy: 1, uz: 0, vx: 1, vy: 0, vz: 'm', theta: 60 },
     num: ['theta'],
@@ -392,8 +412,11 @@
     draw(d, v) {
       d.axes3();
       const [u, w] = [val(v, 'ux', 'uy', 'uz'), val(v, 'vx', 'vy', 'vz')];
-      d.arrow3([0, 0, 0], u, C.B, 'u');
-      d.arrow3([0, 0, 0], w, C.A, 'v');
+      d.line3([0, 0, 0], u, C.B, '', { faint: true });
+      d.line3([0, 0, 0], w, C.A, '', { faint: true });
+      d.arrow3([0, 0, 0], u, C.B, 'u', 3.5);
+      d.arrow3([0, 0, 0], w, C.A, 'v', 3.5);
+      d.angle3([0, 0, 0], u, ndot(u, w) < 0 ? V.scale(w, -1) : w, C.yes, 0.26);
       const n = Math.hypot(...u) * Math.hypot(...w);
       d.badge(`${L('góc', 'angle')} = ${num((Math.acos(clamp(Math.abs(ndot(u, w)) / n, 0, 1)) * 180) / Math.PI)}°`);
     },
@@ -414,21 +437,26 @@
       return [['Là mặt cầu khi R² > 0', 'It is a sphere when R² > 0', cmp(R2, '>')], ['So bán kính với k', 'Compare the radius with k', rootCmp(R2, p.k, r)]];
     },
     space: true,
+    zoom: 1.25,
+    // room for a radius a little above k
     fit: (v) => {
       const c = [-v.a / 2, -v.b / 2, -v.c / 2];
-      return [P3([c[0] - 3, c[1], c[2] - 3]), P3([c[0] + 3, c[1], c[2] + 3]), [0, 0]];
+      const r = Math.min(Math.sqrt(Math.max(0, ndot(c, c) - v.e)), 12);
+      return [-1, 1].flatMap((k) => [0, 1, 2].map((i) => c.map((x, j) => (i === j ? x + k * r : x)))).concat([[0, 0, 0]]);
     },
     draw(d, v) {
-      const center = [-v.a / 2, -v.b / 2, -v.c / 2];
-      const r2 = ndot(center, center) - v.e;
-      const r = Math.sqrt(Math.max(0, r2));
-      const c = P3(center);
+      const I = [-v.a / 2, -v.b / 2, -v.c / 2];
+      const r2 = ndot(I, I) - v.e;
       d.axes3();
       if (r2 > 0) {
-        d.circ(c, r, C.A, 0.16);
-        d.poly(Array.from({ length: 48 }, (_, i) => [c[0] + r * Math.cos((i * Math.PI) / 24), c[1] + 0.3 * r * Math.sin((i * Math.PI) / 24)]), C.B, 0.05);
+        const r = Math.sqrt(r2);
+        const A = V.add(I, [0, r, 0]);
+        d.sphere3(I, r);
+        d.seg3(I, A, C.inter, 2.5);
+        d.dot3(A, C.inter, 4);
+        d.label3(V.mix(I, A, 0.5), 'R', C.inter);
       }
-      d.dot(c); d.label(c, 'I');
+      d.dot3(I); d.label3(I, 'I');
       d.badge(`R² = ${num(r2)}`, r2 > 0);
     },
     want: '(−∞; −4)',

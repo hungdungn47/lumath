@@ -12,6 +12,7 @@ global.Problems = require('../js/problems.js');
 global.MoreProblems = require('../js/problems-more.js');
 global.SceneColors = {};
 global.SceneUtil = {};
+global.Space = require('../js/space.js');
 global.Modules = [];
 global.Curriculum = require('../js/curriculum.js');
 for (const m of ['intervals', 'quadratic', 'roots', 'monotonic', 'circle', 'trig', 'more-kit', 'algebra', 'calculus', 'geometry', 'question-kit', 'q10', 'q11', 'q12']) require(`../js/modules/${m}.js`);

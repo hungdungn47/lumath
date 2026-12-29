@@ -1136,6 +1136,76 @@ kbd {
 
 .canvas-wrap {
   width: 100%;
+  position: relative;
+}
+
+/* space figures: drag sideways to turn; a vertical swipe still scrolls the page */
+#scene.turns {
+  touch-action: pan-y;
+}
+
+@media (hover: hover) {
+  #scene.turns {
+    cursor: grab;
+  }
+
+  #scene.turning {
+    cursor: grabbing;
+  }
+}
+
+.views {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.views[hidden],
+.views [hidden] {
+  display: none;
+}
+
+.views button {
+  pointer-events: auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.views button:hover {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.views span {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+@media (max-width: 620px) {
+  .views span {
+    display: none;
+  }
+
+  .views {
+    gap: 4px;
+  }
+
+  .views button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
 }
 
 #scene {
