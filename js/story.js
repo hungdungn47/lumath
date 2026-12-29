@@ -34,7 +34,9 @@
     seen: play.start || 0, // how far the reader has moved the slider
     guess: null,
     solved: false,
+    gaveUp: false, // asked for the answer instead of finding it on the picture
     extra: null,
+    tab: scene.tabs?.[0][0],
     twins: new Set(),
     twinsDone: false,
   };
@@ -158,6 +160,14 @@
   const words = (s) => s.trim().split(/\s+/).length;
   const nextStage = () => button('btn primary next', t('story.next', { step: stepName(state.stage + 1) }), () => go(state.stage + 1));
 
+  const foundText = () => (state.gaveUp ? t('story.shown', { where: tr(play.read(play.snap, num, state)[0]) }) : tr(play.found(state.guess, num)));
+  function toSolution() {
+    state.solved = true;
+    if (play.snap != null) moveTo(play.snap);
+    state.seen = play.max;
+    go(stageNo('solve'));
+  }
+
   const views = {
     read(work) {
       work.append(el('h2', '', t('story.readTitle')), el('p', '', t('story.readLead')), el('p', '', tr(p.plan)));
@@ -238,23 +248,29 @@
     play(work) {
       work.append(el('h2', '', tr(play.title)), el('p', '', tr(play.lead)));
       if (state.solved) {
-        work.append(note(tr(play.found(state.guess, num)), true), nextStage());
+        work.append(note(foundText(), true), nextStage());
         return;
       }
-      work.append(button('btn primary lock', lockText(), () => {
+      const row = el('div', 'actions');
+      row.append(button('btn primary lock', lockText(), () => {
         setPlaying(false);
         state.guess = state.t;
-        state.solved = !play.judge(state.t, num);
-        if (!state.solved) return update('.lock');
-        if (play.snap != null) moveTo(play.snap);
-        state.seen = play.max;
-        go(stageNo('solve'));
+        if (play.judge(state.t, num)) update('.lock');
+        else toSolution();
       }));
+      // a guess has no position to show
+      if (play.snap != null) {
+        row.append(button('btn show-answer', t('story.show'), () => {
+          state.gaveUp = true;
+          toSolution();
+        }));
+      }
+      work.append(row);
       if (state.guess != null) work.append(note(tr(play.judge(state.guess, num)), false));
     },
 
     solve(work) {
-      work.append(el('h2', '', t('story.solveTitle')), note(tr(play.found(state.guess, num)), true), solution(p.solve));
+      work.append(el('h2', '', t('story.solveTitle')), note(foundText(), true), solution(p.solve));
       work.append(el('p', 'ask-line', tr(p.pickAsk)));
       work.append(Kit.choices(state.answers, 'pick', p.pick, (o, i) => {
         if (o.ok) progress.finish(p.id);
@@ -421,6 +437,7 @@
       playing: state.reached >= stageNo('play'),
       solved: state.solved,
       extra: now() === 'solve' ? state.extra : null,
+      tab: narrow() ? state.tab : null, // null: room for every part of the scene
     };
     if (!space) return scene.draw(Kit.pen(ctx), env);
 
@@ -506,7 +523,21 @@
       b.addEventListener('click', () => cam.goTo(goal, still.matches));
     }
   }
-  $('#views').hidden = !space;
+  $('#views').hidden = !space && !scene.tabs;
+  // parts of a flat scene that do not fit together on a phone
+  function renderTabs() {
+    $('#views').classList.add('tabs-only');
+    $('#views').replaceChildren(...scene.tabs.map(([id, name]) => {
+      const b = button('', tr(name), () => {
+        state.tab = id;
+        renderTabs();
+        $(`[data-tab="${id}"]`).focus({ preventScroll: true });
+      });
+      b.dataset.tab = id;
+      b.setAttribute('aria-pressed', String(state.tab === id));
+      return b;
+    }));
+  }
 
   // ---------- page ----------
 
@@ -530,6 +561,7 @@
     const main = $('#main');
     main.classList.toggle('staged', staged());
     main.classList.toggle('reading', now() === 'read');
+    if (scene.tabs) renderTabs();
     cv.setAttribute('aria-label', tr(scene.label));
     slider.setAttribute('aria-label', tr(play.name));
     $('#fly').hidden = state.stage < stageNo('play') || (state.solved && !!play.once);

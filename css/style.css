@@ -129,6 +129,13 @@ body {
   align-self: center;
 }
 
+/* the narrowest phones: the link and the two switches do not fit on one line */
+@media (max-width: 380px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+}
+
 .switch {
   --w: 46px;
   position: relative;
@@ -1964,6 +1971,16 @@ input[type='range']::-moz-range-thumb {
 
 .story-stage .views {
   top: 12px;
+}
+
+.story-stage .views [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+@media (min-width: 961px) {
+  .views.tabs-only {
+    display: none;
+  }
 }
 
 .story-stage .demo-controls {

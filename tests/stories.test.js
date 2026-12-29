@@ -21,6 +21,7 @@ const keys = I18n.keys('vi');
 for (const s of Stories) {
   const at = (what) => `${s.id}: ${what}`;
   for (const key of [`topic.${s.topic}`, `level.${s.level}`, `story.frame.${s.frame}`]) assert(keys.includes(key), at(key));
+  for (const [, name] of s.scene.tabs || []) assert(isPair(name), at('tab'));
   assert(isPair(s.name) && isPair(s.scene.label) && isPair(s.pickAsk) && (!s.stages.includes('read') || isPair(s.plan)), at('texts'));
   assert(fs.existsSync(path.join(__dirname, '..', s.lesson.split('#')[0])), at('lesson'));
 
@@ -129,6 +130,8 @@ const argmax = (f, a, b) => {
   const { crowd, share, BASE, SPOT } = facts('test');
   assert.deepStrictEqual(BASE, { sick: 10, hit: 9, alarm: 99 });
   near(share(BASE), 1 / 12);
+  near(0.01 * 0.9, 0.009);
+  near(0.99 * 0.1, 0.099);
   near((0.01 * 0.9) / (0.01 * 0.9 + 0.99 * 0.1), share(BASE));
   assert.deepStrictEqual(crowd(0.2), { sick: 200, hit: 180, alarm: 80 });
   near(share(crowd(0.2)), 0.69, 0.005);
