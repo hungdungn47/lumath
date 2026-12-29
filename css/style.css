@@ -129,6 +129,13 @@ body {
   align-self: center;
 }
 
+/* the narrowest phones: the link and the two switches do not fit on one line */
+@media (max-width: 380px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+}
+
 .switch {
   --w: 46px;
   position: relative;
@@ -1552,6 +1559,576 @@ input[type='range']::-moz-range-thumb {
   font-size: 13px;
   color: var(--faint);
   line-height: 1.5;
+}
+
+/* ---------- word problems (story.html) ---------- */
+
+.story-teaser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding: 26px 28px;
+}
+
+.story-teaser h2 {
+  margin: 0 0 8px;
+}
+
+.story-teaser p {
+  max-width: 60ch;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.stepper {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 6px;
+  list-style: none;
+  counter-reset: step;
+  overflow-x: auto;
+}
+
+.stepper li {
+  flex: 1 0 auto;
+  counter-increment: step;
+}
+
+.stepper button {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 11px;
+  background: none;
+  color: var(--text);
+  font: 600 14px var(--font);
+  white-space: nowrap;
+}
+
+.stepper button {
+  cursor: pointer;
+}
+
+.stepper button::before {
+  content: counter(step) '. ';
+}
+
+.stepper button.done::before {
+  content: '✓ ';
+  color: var(--yes);
+}
+
+.stepper button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.stepper [aria-current] {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--strong);
+}
+
+.story-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.story-source,
+.story-work {
+  min-width: 0;
+  padding: 22px 24px;
+}
+
+.story-source {
+  position: sticky;
+  top: 16px;
+}
+
+.story-source h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.story-text {
+  margin: 0;
+  font-size: 18px;
+  line-height: 2;
+}
+
+.filler,
+.phrase {
+  transition: color 0.6s, opacity 0.6s, background-color 0.3s;
+}
+
+.phrase {
+  margin: 0 -4px; /* the highlight reaches past the words without moving them */
+  padding: 3px 4px;
+  border-radius: 7px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.phrase[role] {
+  cursor: pointer;
+  text-decoration: underline dotted var(--faint);
+  text-underline-offset: 6px;
+}
+
+.phrase[role]:hover {
+  background: var(--code-bg);
+}
+
+.phrase.on {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  text-decoration: none;
+}
+
+.phrase.bad {
+  background: color-mix(in srgb, var(--no) 24%, transparent);
+}
+
+.phrase.missed {
+  outline: 2px dashed var(--inter);
+}
+
+.filtered :is(.filler, .noise) {
+  color: var(--faint);
+  opacity: 0.6;
+}
+
+.phrase.lit {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--A) 20%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--A) 28%, transparent);
+}
+
+.phrase.lit.ask {
+  background: color-mix(in srgb, var(--inter) 24%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--inter) 28%, transparent);
+}
+
+.ledger {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ledger ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  color: var(--faint);
+}
+
+.ledger li.done {
+  color: var(--strong);
+}
+
+.ghost {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  max-width: 420px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--A);
+  color: var(--bg);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.story-work {
+  scroll-margin-top: 12px;
+  line-height: 1.6;
+}
+
+.story-work h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--strong);
+}
+
+.story-work h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.story-work p {
+  margin: 0 0 14px;
+}
+
+.story-work .count {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.story-work .count.after {
+  margin: 14px 0 0;
+}
+
+.story-work .quote {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--A);
+}
+
+.story-work .bare {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.story-work .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.story-work .next {
+  margin-top: 8px;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+}
+
+.choice,
+.twin {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.twin {
+  display: block;
+  margin-bottom: 10px;
+}
+
+:is(.choice, .twin):not([aria-disabled]):hover,
+.twin[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.twin[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+:is(.choice, .twin)[aria-disabled] {
+  cursor: default;
+}
+
+:is(.choice, .twin).right {
+  border-color: var(--yes);
+}
+
+:is(.choice, .twin).wrong {
+  border-color: var(--no);
+}
+
+.bone {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.story-work .note-line {
+  margin: 4px 0 10px;
+}
+
+.note-line.ok {
+  color: var(--yes);
+}
+
+.note-line.bad {
+  color: var(--no);
+}
+
+.noise-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding-left: 20px;
+  color: var(--dim);
+}
+
+.noise-list b {
+  color: var(--text);
+}
+
+.solve {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.solve span {
+  display: block;
+}
+
+.solve .line {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.solve .why-line {
+  color: var(--dim);
+}
+
+.extra {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 960px) {
+  .story-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story-source {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .story-source,
+  .story-work {
+    padding: 18px 16px;
+  }
+
+  .story-text {
+    font-size: 17px;
+  }
+}
+
+/* once there is a scene it takes the left column, with the text and the work beside it */
+.story-stage {
+  display: none;
+  grid-area: 1 / 1 / 3 / 2;
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.staged {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+}
+
+.staged .story-stage {
+  display: block;
+}
+
+.staged .story-source {
+  position: static;
+}
+
+.story-stage canvas {
+  display: block;
+  width: 100%;
+  height: min(560px, calc(100vh - 190px));
+}
+
+.story-stage canvas.turns {
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.story-stage .views {
+  top: 12px;
+}
+
+.story-stage .views [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+@media (min-width: 961px) {
+  .views.tabs-only {
+    display: none;
+  }
+}
+
+.story-stage .demo-controls {
+  margin: 6px 0 4px;
+}
+
+#fly-read {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+#fly-read.ok {
+  color: var(--yes);
+}
+
+#fly-read.bad {
+  color: var(--no);
+}
+
+.sentences {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.sentences li {
+  color: var(--dim);
+}
+
+.sentences li.now {
+  color: var(--strong);
+}
+
+.sentences li.later {
+  color: var(--faint);
+}
+
+.sentences .line {
+  display: block;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--A);
+}
+
+.story-work h2:focus {
+  outline: none;
+}
+
+.story-work .aside {
+  margin: 10px 0;
+  color: var(--dim);
+}
+
+.story-work .frame {
+  margin: 16px 0 0;
+  font-weight: 600;
+  color: var(--inter-text);
+}
+
+.related .btn {
+  text-decoration: none;
+}
+
+/* the list (practice.html) */
+.practice-lead {
+  max-width: 70ch;
+  margin: 0 0 18px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.practice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.practice-bar select {
+  width: auto;
+  padding: 11px 14px;
+}
+
+.practice-bar #count {
+  margin-left: 4px;
+}
+
+#list .problem-more {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.clip {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.problem-more.finished {
+  color: var(--yes);
+}
+
+/* on a phone the scene stays on top while the text scrolls under it */
+@media (max-width: 960px) {
+  .staged {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story-stage {
+    grid-area: auto;
+    top: 0;
+    z-index: 2;
+    padding: 8px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
+
+  .story-stage canvas {
+    height: 34vh;
+    min-height: 220px;
+  }
+
+  #fly-read {
+    font-size: 13px;
+  }
+
+  /* first the whole text with its figure below, as on an exam paper; later the figure
+     stays in view and the current sentence is next to its question */
+  .reading .story-stage {
+    position: static;
+    order: 1;
+  }
+
+  .reading .story-work {
+    order: 2;
+  }
+
+  .sentences li.later {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
