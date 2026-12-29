@@ -1,12 +1,14 @@
-// The problem list page: every example of every module, linking into the visualizer.
+// The problem list page: one card per problem type, one grade at a time, by chapter.
+// The URL is #g11 for a grade or #g11c5 for a chapter. Searching covers every grade.
 (function () {
   'use strict';
 
   const t = I18n.t;
-  const list = document.getElementById('catalog');
-  const search = document.getElementById('search');
-  const empty = document.getElementById('empty');
-  const langBox = document.getElementById('lang');
+  const $ = (id) => document.getElementById(id);
+  const list = $('catalog');
+  const search = $('search');
+  const tabs = $('grades');
+  const nav = $('chapters');
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -14,123 +16,191 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
+  const link = (text, href) => Object.assign(el('a', '', text), { href });
   // search ignores case and Vietnamese accents
   const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/−/g, '-').replace(/²/g, '2').replace(/³/g, '3').replace(/\^/g, '');
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-  // What the reader opened or closed is remembered; otherwise parts with problems start open.
-  const KEY = 'lumath-open';
-  let saved = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(KEY)) || {};
-  } catch {}
+  // ---------- which grade ----------
 
-  const isOpen = (box) => saved[box.dataset.key] ?? box.dataset.total !== '0';
+  const KEY = 'lumath-grade';
+  const gradeOf = (hash) => Curriculum.find((g) => g.id === hash || g.chapters.some((c) => c.id === hash));
+  let grade = gradeOf(location.hash.slice(1));
+  if (!grade) {
+    try {
+      grade = gradeOf(localStorage.getItem(KEY));
+    } catch {}
+  }
+  grade = grade || Curriculum[0];
 
-  function setTotal(box, total) {
-    box.dataset.total = total;
-    box.querySelector('.total').textContent = String(total);
-    box.open = isOpen(box);
+  function setGrade(next) {
+    grade = next;
+    try {
+      localStorage.setItem(KEY, grade.id);
+    } catch {}
   }
 
-  // <details> gives the open/close behaviour, keyboard support included
-  function disclosure(cls, key, tag, title, total) {
-    const box = el('details', `fold ${cls}`);
-    box.dataset.key = key;
-    box.dataset.total = total;
-    box.open = isOpen(box);
-    const head = el('summary');
-    head.append(el(tag, '', title), el('span', 'total', String(total)));
-    head.addEventListener('click', () => {
-      if (search.value.trim()) return; // toggling while searching is temporary
-      saved[key] = !box.open; // the click has not flipped box.open yet
-      try {
-        localStorage.setItem(KEY, JSON.stringify(saved));
-      } catch {}
-    });
-    box.append(head);
-    return box;
-  }
+  // ---------- cards ----------
 
-  // A card is labelled with its textbook lesson. When a lesson has several cards, the
-  // type and/or example name is added to tell them apart.
-  function card(lesson, mod, preset, index) {
+  // Cards say "Tìm m để"; the visualizer keeps the full exam wording.
+  const shorten = (html) => html.replace('Tìm tất cả giá trị của <b>m</b> để', 'Tìm <b>m</b> để');
+
+  function statement(mod, preset) {
     const state = { ...preset.state };
-    const a = el('a', 'problem panel');
-    a.href = `visualize.html#${mod.id}/${index}`;
-    const label = [lesson[I18n.lang]];
-    if (lesson.types.length > 1) label.push(t('nav.' + mod.id));
-    if (mod.presets.length > 1) label.push(t('preset.' + preset.key));
-    a.append(el('span', 'problem-name', label.join(' · ')));
-    a.dataset.find = t('nav.' + mod.id); // searchable even when the label leaves it out
     const text = el('p', 'statement-text');
     // the same sentence the visualizer shows, built from the module itself
-    text.innerHTML = mod.build(state, makeReader(state)).statement;
+    text.innerHTML = shorten(mod.build(state, makeReader(state)).statement);
     text.querySelector('.q')?.remove();
-    a.append(text);
-    Thumbs.add(a, mod, preset);
+    return text;
+  }
+
+  function card(lesson, mod) {
+    const a = el('a', 'problem panel');
+    a.href = `visualize.html#${mod.id}/0`;
+    const name = t('nav.' + mod.id);
+    // lesson ids end in the textbook's lesson number, e.g. g10b17
+    const no = t('catalog.lesson', { n: lesson.id.split('b')[1] });
+    const title = lesson[I18n.lang];
+    const texts = mod.presets.map((preset) => statement(mod, preset));
+    a.append(el('h3', '', name), el('p', 'problem-lesson', title === name ? no : `${no} · ${title}`), texts[0]);
+    if (mod.presets.length > 1) a.append(el('p', 'problem-more', t('catalog.examples', { n: mod.presets.length })));
+    Thumbs.add(a, mod, mod.presets[0]);
+    // every example is searchable, not just the one shown
+    a.dataset.find = [name, no, title, ...mod.presets.map((p) => t('preset.' + p.key)), ...texts.map((x) => x.textContent)].join(' ');
     return a;
   }
 
+  // Every chapter of every grade is built once per language; filter() picks what shows.
+  let chapters = [];
   function render() {
-    list.innerHTML = '';
+    const lang = I18n.lang;
     const byId = Object.fromEntries(Modules.map((m) => [m.id, m]));
-    let n = 0;
-    // grade → chapter → problems, in textbook lesson order
-    for (const grade of Curriculum) {
-      const lang = I18n.lang;
-      const section = disclosure('grade', grade.id, 'h2', grade[lang], 0);
-      let total = 0;
-      for (const chapter of grade.chapters) {
-        const grid = el('div', 'problems');
-        for (const lesson of chapter.lessons) {
-          for (const mod of lesson.types.map((id) => byId[id])) {
-            mod.presets.forEach((preset, i) => grid.append(card(lesson, mod, preset, i)));
-          }
-        }
-        const size = grid.children.length;
-        const part = disclosure('chapter', chapter.id, 'h3', chapter[lang], size);
-        part.append(grid);
-        section.append(part);
-        total += size;
+    chapters = Curriculum.flatMap((g) => g.chapters.map((chapter, i) => {
+      const box = el('section', 'chapter');
+      box.id = chapter.id;
+      const where = el('p', 'chapter-no');
+      const grid = el('div', 'problems');
+      for (const lesson of chapter.lessons) grid.append(...lesson.types.map((id) => card(lesson, byId[id])));
+      box.append(where, el('h2', '', chapter[lang]), grid);
+      for (const item of grid.children) {
+        const hay = fold(`${item.dataset.find} ${g[lang]} ${chapter[lang]}`);
+        item.dataset.find = `${hay} ${(hay.match(/lop \d+/g) || []).join(' ').replace(/lop /g, 'lop')}`; // "lop12"
       }
-      setTotal(section, total);
-      n += total;
-      list.append(section);
-    }
-    document.getElementById('count').textContent = t('catalog.count', { n, types: Modules.length });
+      return { grade: g, chapter, box, where, no: t('catalog.chapter', { n: ROMAN[i] }), cards: [...grid.children] };
+    }));
+    list.replaceChildren(...chapters.map((c) => c.box));
     filter();
   }
 
-  // While searching, only branches with a match show, all opened.
+  // Shows the chosen grade, or while searching every match in all grades.
   function filter() {
+    const lang = I18n.lang;
     const words = fold(search.value).split(/\s+/).filter(Boolean);
     const searching = words.length > 0;
-    let shown = 0;
-    for (const item of list.querySelectorAll('.problem')) {
-      let hay = `${item.textContent} ${item.dataset.find}`;
-      for (let box = item.closest('.fold'); box; box = box.parentElement.closest('.fold')) hay += ' ' + box.querySelector('summary').textContent;
-      hay = fold(hay);
-      hay += ' ' + (hay.match(/lop \d+/g) || []).join(' ').replace(/lop /g, 'lop'); // "lop12"
-      item.hidden = !words.every((w) => hay.includes(w));
-      if (!item.hidden) shown++;
-    }
-    for (const box of list.querySelectorAll('.fold')) {
-      box.hidden = searching && !box.querySelector('.problem:not([hidden])');
-      box.open = searching || isOpen(box);
-    }
-    empty.hidden = !searching || shown > 0;
+    // the whole phrase if any card has it, otherwise every word in any order: without
+    // accents "duong tron" (circle) would also match "đường … trong"
+    const phrase = words.join(' ');
+    const terms = chapters.some((c) => c.cards.some((item) => item.dataset.find.includes(phrase))) ? [phrase] : words;
+    let found = 0;
+    const visible = chapters.filter((c) => {
+      let n = 0;
+      for (const item of c.cards) {
+        item.hidden = !terms.every((w) => item.dataset.find.includes(w));
+        if (!item.hidden) n++;
+      }
+      found += n;
+      c.box.hidden = searching ? !n : c.grade !== grade;
+      c.where.textContent = searching ? `${c.grade[lang]} · ${c.no}` : c.no;
+      return !c.box.hidden;
+    });
+
+    tabs.replaceChildren(...Curriculum.map((g) => {
+      const a = link(g[lang], '#' + g.id);
+      if (!searching && g === grade) a.setAttribute('aria-current', 'page');
+      return a;
+    }));
+    nav.replaceChildren(...visible.map((c) => link(c.chapter[lang], '#' + c.chapter.id)));
+    nav.hidden = !visible.length;
+    $('empty').hidden = visible.length > 0;
+    $('count').textContent = searching ? t('catalog.found', { n: found }) : '';
+    clicked = null;
+    current = null;
+    markChapter();
   }
 
-  function syncLang() {
-    langBox.dataset.lang = I18n.lang;
-    for (const b of langBox.querySelectorAll('button')) b.classList.toggle('active', b.dataset.lang === I18n.lang);
+  // ---------- moving around ----------
+
+  let current = null;
+  let clicked = null; // a chapter near the end may never reach the top, so a click wins until the reader scrolls
+
+  function markChapter() {
+    const shown = [...nav.children];
+    const at = shown.filter((a) => $(a.hash.slice(1)).getBoundingClientRect().top < 140).pop() || shown[0];
+    const next = clicked || (at && at.hash);
+    if (next === current) return;
+    current = next;
+    for (const a of shown) {
+      if (a.hash !== current) {
+        a.removeAttribute('aria-current');
+        continue;
+      }
+      a.setAttribute('aria-current', 'true');
+      // keep it in sight in the list itself, without moving the page
+      nav.scrollTo({ left: a.offsetLeft - 16, top: a.offsetTop - nav.clientHeight / 2 });
+    }
+  }
+
+  // Goes to the grade or chapter in a "#…" link.
+  function open(hash) {
+    const next = gradeOf(hash);
+    if (!next) return;
+    const isGrade = next.id === hash;
+    // chapter links in search results stay within the results
+    if (isGrade || !$(hash) || $(hash).hidden) {
+      search.value = '';
+      setGrade(next);
+      filter();
+    }
+    if (isGrade) return window.scrollTo(0, 0);
+    $(hash).scrollIntoView();
+    clicked = '#' + hash;
+    markChapter();
+  }
+
+  // Clicks are handled here as well as hashchange: the hash may already be the same.
+  for (const box of [tabs, nav]) {
+    box.addEventListener('click', (e) => {
+      const a = e.target.closest('a');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      const { hash } = a;
+      history.replaceState(null, '', hash); // so Back from a problem returns here
+      open(hash.slice(1));
+      // the tabs were redrawn; keep keyboard focus on the same link
+      box.querySelector(`a[href="${hash}"]`)?.focus({ preventScroll: true });
+    });
+  }
+  window.addEventListener('hashchange', () => open(location.hash.slice(1)));
+  window.addEventListener('scroll', markChapter, { passive: true });
+  for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) window.addEventListener(type, () => (clicked = null), { passive: true });
+
+  search.addEventListener('input', () => {
+    filter();
+    if (window.scrollY > list.offsetTop) window.scrollTo(0, 0);
+  });
+
+  // ---------- go ----------
+
+  function syncText() {
     I18n.applyStatic(document);
     search.placeholder = t('catalog.search');
     render();
   }
 
-  for (const b of langBox.querySelectorAll('button')) b.addEventListener('click', () => I18n.setLang(b.dataset.lang));
-  search.addEventListener('input', filter);
-  I18n.onChange(syncLang);
-  syncLang();
+  I18n.bindSwitch($('lang'));
+  I18n.onChange(syncText);
+  syncText();
+  // on Back and reload the browser restores the scroll position itself
+  const [entry] = performance.getEntriesByType('navigation');
+  if (location.hash && (!entry || entry.type === 'navigate')) open(location.hash.slice(1));
 })();

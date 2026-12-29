@@ -254,6 +254,20 @@
     for (const el of rootEl.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
   }
 
+  // The EN | VI switch in the page header.
+  function bindSwitch(box) {
+    const sync = () => {
+      box.dataset.lang = lang;
+      for (const b of box.querySelectorAll('button')) {
+        b.classList.toggle('active', b.dataset.lang === lang);
+        b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+      }
+    };
+    for (const b of box.querySelectorAll('button')) b.addEventListener('click', () => setLang(b.dataset.lang));
+    listeners.push(sync);
+    sync();
+  }
+
   // Modules register their own strings.
   function add(en, vi) {
     Object.assign(DICT.en, en);
@@ -266,6 +280,7 @@
     keys: (l) => Object.keys(DICT[l]),
     setLang,
     applyStatic,
+    bindSwitch,
     onChange: (fn) => listeners.push(fn),
     get lang() {
       return lang;

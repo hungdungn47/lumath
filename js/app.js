@@ -514,9 +514,13 @@
         const lesson = chapter.lessons.find((l) => l.types.includes(mod.id));
         if (!lesson) continue;
         const crumb = el('div', 'crumb');
-        const home = el('a', '', t('catalog.link'));
-        home.href = './';
-        crumb.append(home, el('span', '', grade[lang]), el('span', '', chapter[lang]), el('b', '', lesson[lang]));
+        const link = (text, href) => Object.assign(el('a', '', text), { href });
+        crumb.append(
+          link(t('catalog.link'), 'problems.html'),
+          link(grade[lang], `problems.html#${grade.id}`),
+          link(chapter[lang], `problems.html#${chapter.id}`),
+          el('b', '', lesson[lang]),
+        );
         const line = el('div', 'tab-row');
         for (const id of chapter.lessons.flatMap((l) => l.types)) {
           const a = el('a', id === mod.id ? 'tab active' : 'tab', t('nav.' + id));
@@ -547,7 +551,7 @@
     buildRels();
   }
 
-  // The URL is #module, or #module/n to open its n-th example (links from the home page).
+  // The URL is #module, or #module/n to open its n-th example (links from the problem list).
   function openModule() {
     const [id, index] = location.hash.slice(1).split('/');
     const next = Modules.find((m) => m.id === id) || Modules[0];
