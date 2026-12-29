@@ -120,11 +120,12 @@
         // the last thousand dots: 1000 bacteria each, so the box is full exactly at the limit
         const split = W < 560 ? 0.42 : 0.45;
         const cell = Math.min((W * split - 16) / COLS, (H - 76) / ROWS);
+        // an empty box and an empty graph until the first answers
+        e.ctx.strokeStyle = rgba(C.axis, 0.6);
+        e.ctx.lineWidth = 2;
+        e.ctx.strokeRect(10, 42, cell * COLS + 4, cell * ROWS + 4);
         if (grow('start')) {
           const n = Math.min(1000, count(t) / 1000);
-          e.ctx.strokeStyle = rgba(C.axis, 0.6);
-          e.ctx.lineWidth = 2;
-          e.ctx.strokeRect(10, 42, cell * COLS + 4, cell * ROWS + 4);
           for (let i = 0; i < n; i++) {
             const x = 12 + ((SPOT[i] % COLS) + 0.5) * cell;
             const y = 44 + (Math.floor(SPOT[i] / COLS) + 0.5) * cell;
@@ -132,8 +133,8 @@
           }
           d.text(e.tr(['1 chấm = 1000 vi khuẩn', '1 dot = 1000 bacteria']), 12, 44 + cell * ROWS + 22, { size: 12, weight: 400, color: C.axis });
         }
-        if (!grow('double')) return;
         const g = d.chart({ x0: 12 + cell * COLS + 58, x1: W - 14, y0: 40, y1: H - 40 }, { x: { max: END, step: W < 560 ? 80 : 40 }, y: { max: 1200, step: 400 }, xName: e.tr(['t (phút)', 't (minutes)']), yName: e.tr(['N (nghìn/g)', 'N (thousand/g)']) });
+        if (!grow('double')) return;
         const f = (x) => count(x) / 1000;
         const top = 20 * Math.log2(1200); // where the curve leaves the picture
         if (grow('limit')) {

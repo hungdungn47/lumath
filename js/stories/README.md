@@ -12,7 +12,7 @@ The shared page (`js/story.js`) handles the stages, choices, slider, camera, the
 | `layout: 'list'` | one sentence per line; without it, one paragraph with phrases to tap |
 | `text` | the sentences or phrases. `need` marks what matters, `goal` the question. Needed ones have `options` and the `math` line they turn into; the others say `why` they are noise |
 | `play` | the slider: its range, the readout, `judge(t)` (a hint, or `null` when accepted) and `snap`, the exact answer |
-| `scene.draw(d, e)` | any drawing code. With `scene.space`, `d` is the 3D pen of `js/space.js`; otherwise the flat pen of `js/story-kit.js`. `e.grow(id)` goes from 0 to 1 once sentence `id` is answered |
+| `scene.draw(d, e)` | any drawing code. With `scene.space`, `d` is the 3D pen of `js/space.js`; otherwise the flat pen of `js/story-kit.js`. `e.grow(id)` goes from 0 to 1 once sentence `id` is answered. Always draw something before the first answer: the figure printed with the exam question, or empty axes |
 | `scene.tabs` | parts of a flat scene, `[id, name]`. On a phone the reader switches between them and `e.tab` is the chosen one; on wide screens `e.tab` is `null` and there is room to draw them all |
 | `solve`, `pick`, `extras` | the solution, the final answer to choose, and other questions on the same text |
 | `facts` | numbers and functions for `tests/stories.test.js`, which should recompute everything the texts quote |

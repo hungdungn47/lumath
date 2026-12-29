@@ -146,4 +146,47 @@ const argmax = (f, a, b) => {
   near(gap(20, 10), 0);
   for (let t = 0; t <= END; t += 0.1) assert(one(t)[2] > 0 && two(t)[2] > 0, 'both stay above the ground');
 }
+{
+  const { A, B, C, D, E, BEST, lamp, dist, angle } = facts('duck');
+  const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  assert.deepStrictEqual([d(A, B), d(A, D), d(D, C), d(A, E)], [70, 25, 55, 5]);
+  assert.deepStrictEqual([lamp(0), lamp(25), lamp(BEST)], [E, C, [11, 3]]);
+  const on = (a, b, c, [x, y]) => near(a * x + b * y + c, 0);
+  for (const p of [E, C, lamp(BEST)]) on(1, -2, -5, p);
+  for (const p of [D, lamp(BEST)]) on(2, 1, -25, p);
+  for (const p of [A, C]) on(5, -11, 0, p); // the wrong choice really is the line AC
+  on(2, 1, -10, E);
+  near(argmax((h) => -dist(h), 0, 25), BEST, 0.002);
+  near(angle(BEST), 90);
+  near(dist(BEST), 11 * Math.sqrt(5));
+  near(dist(BEST), 24.6, 0.05);
+  near(dist(12.5), 32.5, 0.05);
+  near(dist(0), 25.5, 0.05);
+  near(((5 + 55) * 25) / 2, 750);
+  near((65 * 25) / 2, 812.5);
+  near(750 + 812.5, ((70 + 55) * 25) / 2);
+}
+{
+  const { BC, DEG, R, BEST, OTHER, END, slide, angleC, PB, PC } = facts('well');
+  const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const at = (p, q, r) => (Math.acos((d(p, q) ** 2 + d(p, r) ** 2 - d(q, r) ** 2) / (2 * d(p, q) * d(p, r))) * 180) / Math.PI;
+  near(R, 6.18, 0.005);
+  assert.strictEqual(R.toFixed(1), '6.2');
+  near(2 * R, 12.4, 0.05);
+  near(BC / 2 / Math.sin(DEG), 2.5, 0.05); // the calculator in radians
+  near(d(PB, PC), BC);
+  for (let t = 0; t <= END; t++) {
+    near(at(slide(t), PB, PC), DEG); // sliding A never changes its angle
+    near(at(PC, slide(t), PB), angleC(t));
+  }
+  near(angleC(BEST), 90);
+  near(d(slide(BEST), PB), 2 * R);
+  near(d(slide(OTHER), PC), 2 * R);
+}
+{
+  const { at, BEST } = facts('ship');
+  assert.deepStrictEqual([at(0), at(1), at(BEST), at(4)], [[3, 2], [6, 6], [9, 10], [15, 18]]);
+  near(at(BEST)[0] * at(BEST)[1], 90);
+  near(Math.hypot(6, 8), 10);
+}
 console.log('ok   every number quoted in the problems');

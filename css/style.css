@@ -2115,8 +2115,17 @@ input[type='range']::-moz-range-thumb {
     font-size: 13px;
   }
 
-  /* first only the text; later keep the current sentence next to its question */
-  .reading .story-stage,
+  /* first the whole text with its figure below, as on an exam paper; later the figure
+     stays in view and the current sentence is next to its question */
+  .reading .story-stage {
+    position: static;
+    order: 1;
+  }
+
+  .reading .story-work {
+    order: 2;
+  }
+
   .sentences li.later {
     display: none;
   }

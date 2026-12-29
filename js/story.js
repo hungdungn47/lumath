@@ -64,7 +64,7 @@
 
   // bring something new to the top, below the scene that stays in view on a phone
   function reveal(node) {
-    const pinned = narrow() ? $('#stage').offsetHeight : 0;
+    const pinned = narrow() && now() !== 'read' ? $('#stage').offsetHeight : 0;
     node.style.scrollMarginTop = `${pinned + 16}px`;
     node.scrollIntoView({ block: narrow() ? 'start' : 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
   }
@@ -439,6 +439,7 @@
       extra: now() === 'solve' ? state.extra : null,
       tab: narrow() ? state.tab : null, // null: room for every part of the scene
     };
+    env.ship = (at, angle, color, size) => Kit.icon(ctx, 'ship', at, angle, color, size);
     if (!space) return scene.draw(Kit.pen(ctx), env);
 
     const g = Scene.prototype.plot.call({ ctx }, { x: 0, y: 2, w: W, h: H - 4 }, [-ball.r, ball.r], [-ball.r, ball.r], { equal: true });

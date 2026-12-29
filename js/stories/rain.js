@@ -93,6 +93,15 @@
             d.line(x, y + 8, x - 2, y + 16, rgba(C.A, 0.7), 1.5);
           }
         }
+        // an empty tank and an empty graph until the first answers
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx, ty + th);
+        ctx.lineTo(tx + tw, ty + th);
+        ctx.lineTo(tx + tw, ty);
+        ctx.stroke();
         const k = grow('tank');
         if (k) {
           const v = Math.min(FULL, volume(t));
@@ -105,18 +114,10 @@
           if (volume(t) > FULL + 1e-6) {
             d.text(e.tr(['tràn!', 'overflow!']), tx + tw / 2, ty - 8, { color: C.no, align: 'center' });
           }
-          ctx.strokeStyle = C.axis;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(tx, ty + th);
-          ctx.lineTo(tx + tw, ty + th);
-          ctx.lineTo(tx + tw, ty);
-          ctx.stroke();
           d.text(`${num(volume(t), 0)} / 300 m³`, tx + tw / 2, H - 16, { align: 'center', mono: true });
         }
-        if (!grow('rate')) return;
         const g = d.chart({ x0: tx + tw + 46, x1: W - 14, y0: 32, y1: H - 40 }, { x: { max: END, step: 2 }, y: { max: 40, step: 10 }, xName: e.tr(['t (giờ)', 't (hours)']), yName: e.tr(['v (m³/giờ)', 'v (m³/h)']) });
+        if (!grow('rate')) return;
         g.area(rate, 0, t, rgba(C.A, 0.35));
         g.curve(rate, 0, END * grow('rate'));
         if (e.solved) d.line(g.X(BEST), g.Y(0), g.X(BEST), g.Y(rate(BEST)), C.inter, 2, [5, 5]);
