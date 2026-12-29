@@ -25,6 +25,8 @@ Every lesson of grades 10–12 has at least one problem type (84 in total). The 
 
 The home page (`index.html`) explains what Lumath is, with one problem to try on the spot. The problem list (`problems.html`) has one card per problem type: pick a grade, jump to a textbook chapter, or search across all grades. `problems.html#g11` opens a grade and `problems.html#g11c5` a chapter. Clicking a card opens `visualize.html`; a link such as `visualize.html#exp/1` opens the second example of that tab.
 
+`practice.html` lists the word problems: long real-life texts, each hiding a short maths problem. In `story.html#<id>` the reader takes one apart: read it, answer a question about each sentence to build the scene, run it with a slider to find the answer, then solve it on paper. There are six, one file each in `js/stories/`, which also explains how to add one. The type of a problem stays hidden until it is finished; finished problems are remembered in the browser.
+
 The 18 lessons about space (grade 11 chapters IV and VII, grade 12 chapters II and V) are drawn in 3D: drag the figure to turn it, double-click to reset, or use the buttons for the top, front and side views and for the angle that shows the answer best. Hidden edges are dashed, and where one line only passes in front of another the far one is broken.
 
 Every tab has editable parameters, the same m slider, play button, walkthrough and m-axis answer.
@@ -82,6 +84,8 @@ Any set whose endpoints move at different rates also gets the validity condition
 index.html          landing page: what Lumath is, a live demo, links to each grade
 problems.html       problem list, by grade and chapter
 visualize.html      visualizer page
+practice.html       list of word problems
+story.html          one word problem, step by step
 css/style.css       styles
 js/theme.js         light / dark / system theme, loaded in <head> to avoid a flash
 js/i18n.js          translation helper + shared and interval strings
@@ -96,6 +100,10 @@ js/modules/         problem types; question-kit.js + q10–q12.js hold one quest
 js/background.js    animated starfield behind the page
 js/curriculum.js    problem list outline: grade 10–12 chapters and lessons
 js/home.js          the landing page: live demo and grade cards
+js/stories/         word problems, one file each (see its README)
+js/story.js         runs a word problem: stages, slider, scene, camera
+js/story-kit.js     choices, notes, progress and the flat pen
+js/practice.js      the list of word problems
 js/thumbs.js        pictures on the problem cards, drawn by the modules
 js/catalog.js       the problem list
 js/reader.js        input parsing shared by all pages
@@ -110,6 +118,7 @@ node tests/solver.test.js   # 15 problems with known answers, plus parser checks
 node tests/problems.test.js # other problem types, checked against brute force
 node tests/modules.test.js  # every tab, example and question builds in both languages
 node tests/space.test.js    # hidden-line geometry, and every 3D lesson drawn from many angles
+node tests/stories.test.js  # word problems: complete in both languages, every number recomputed
 node tests/i18n.test.js     # dictionaries match, every used key exists, Vietnamese output
 ```
 
