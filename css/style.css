@@ -432,9 +432,39 @@ body {
 
 /* ---------- problem list ---------- */
 
+/* The header, grade tabs and search stay put while the cards scroll; the chapter list
+   starts right below, so it does not move either. js/catalog.js measures --head. */
+.catalog-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin-top: -20px; /* covers the padding of .app */
+  padding: 20px 0;
+}
+
+/* backdrop across the window, once cards pass underneath */
+.catalog-head::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(var(--head) - 12px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom: 1px solid var(--line-soft);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.catalog-head.over::before {
+  opacity: 1;
+}
+
 .page-title {
-  margin: 20px 0 16px;
-  font-size: 30px;
+  align-self: center;
+  margin: 0;
+  font-size: 26px;
   letter-spacing: -0.01em;
   color: var(--strong);
 }
@@ -444,7 +474,6 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 24px;
 }
 
 .catalog-bar input {
@@ -504,10 +533,10 @@ body {
 
 .chapter-nav {
   position: sticky;
-  top: 16px;
+  top: var(--head);
   display: grid;
   gap: 2px;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - var(--head) - 16px);
   padding: 8px;
   overflow-y: auto;
 }
@@ -533,7 +562,7 @@ body {
 }
 
 .chapter {
-  scroll-margin-top: 16px;
+  scroll-margin-top: var(--head);
 }
 
 #catalog {
@@ -643,6 +672,19 @@ body {
   .catalog-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
+  }
+
+  .catalog-head {
+    position: static;
+  }
+
+  .catalog-head::before {
+    content: none;
+  }
+
+  .page-title {
+    order: 1;
+    flex-basis: 100%;
   }
 
   .chapter-nav {

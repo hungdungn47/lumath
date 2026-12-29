@@ -130,12 +130,19 @@
 
   // ---------- moving around ----------
 
+  // The part above the cards is fixed on wide screens; its height places everything below.
+  const head = $('head');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--head', `${head.offsetHeight}px`)).observe(head);
+  document.documentElement.style.setProperty('--head', `${head.offsetHeight}px`);
+
   let current = null;
   let clicked = null; // a chapter near the end may never reach the top, so a click wins until the reader scrolls
 
   function markChapter() {
+    head.classList.toggle('over', window.scrollY > 4);
     const shown = [...nav.children];
-    const at = shown.filter((a) => $(a.hash.slice(1)).getBoundingClientRect().top < 140).pop() || shown[0];
+    const line = parseFloat(getComputedStyle(chapters[0].box).scrollMarginTop) + 80;
+    const at = shown.filter((a) => $(a.hash.slice(1)).getBoundingClientRect().top < line).pop() || shown[0];
     const next = clicked || (at && at.hash);
     if (next === current) return;
     current = next;
@@ -186,7 +193,7 @@
 
   search.addEventListener('input', () => {
     filter();
-    if (window.scrollY > list.offsetTop) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   });
 
   // ---------- go ----------
