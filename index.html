@@ -44,8 +44,8 @@
     <div class="app">
       <header class="top">
         <a class="logo" href="./" aria-label="Lumath"></a>
-        <p class="tagline" data-i18n="catalog.tagline"></p>
         <div class="toolbar">
+          <a class="nav-link" href="problems.html" data-i18n="catalog.link"></a>
           <div class="switch theme" id="theme" role="group" data-i18n-aria="theme.label">
             <span class="switch-thumb"></span>
             <button data-mode="system" data-i18n-title="theme.system" data-i18n-aria="theme.system">
@@ -66,40 +66,54 @@
         </div>
       </header>
 
-      <div class="panel catalog-bar">
-        <input type="search" id="search" autocomplete="off" data-i18n-aria="catalog.search" />
-        <span id="count"></span>
-      </div>
+      <main class="home">
+        <section class="hero">
+          <div class="hero-text">
+            <h1 data-i18n="home.title">Kéo m, xem bài toán chuyển động.</h1>
+            <p data-i18n="home.lead">Lumath biến các bài toán “tìm m” của Toán 10, 11, 12 thành hình động. Bạn thấy ngay đáp án thay đổi ở đâu và vì sao.</p>
+            <a class="btn primary" href="problems.html" data-i18n="home.start">Chọn bài toán</a>
+          </div>
 
-      <main id="catalog"></main>
-      <p class="panel no-match" id="empty" data-i18n="catalog.empty" hidden></p>
+          <div class="panel demo">
+            <p class="demo-statement" id="demo-statement"></p>
+            <div class="canvas-wrap"><canvas id="demo-scene" aria-hidden="true"></canvas></div>
+            <div class="demo-controls">
+              <button id="demo-play" class="icon-btn" data-i18n-title="btn.play" data-i18n-aria="btn.play">▶</button>
+              <input type="range" id="demo-m" step="0.01" data-i18n-aria="aria.m" />
+            </div>
+            <p class="demo-note">
+              <span data-i18n="home.demoNote"></span>
+              <a href="visualize.html#intervals/0" data-i18n="home.demoOpen"></a>
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2 data-i18n="home.how">Cách dùng</h2>
+          <ol class="how">
+            <li><h3 data-i18n="home.how1"></h3><p data-i18n="home.how1Text"></p></li>
+            <li><h3 data-i18n="home.how2"></h3><p data-i18n="home.how2Text"></p></li>
+            <li><h3 data-i18n="home.how3"></h3><p data-i18n="home.how3Text"></p></li>
+          </ol>
+        </section>
+
+        <section>
+          <h2 data-i18n="home.grades">Bạn đang học lớp mấy?</h2>
+          <div class="grade-cards" id="grade-cards"></div>
+        </section>
+      </main>
     </div>
 
     <script src="js/i18n.js"></script>
     <script src="js/i18n-modules.js"></script>
     <script src="js/i18n-more.js"></script>
     <script src="js/solver.js"></script>
-    <script src="js/problems.js"></script>
-    <script src="js/problems-more.js"></script>
     <script src="js/reader.js"></script>
     <script src="js/background.js"></script>
     <script src="js/scene.js"></script>
     <script>window.Modules = [];</script>
     <script src="js/modules/intervals.js"></script>
-    <script src="js/modules/quadratic.js"></script>
-    <script src="js/modules/roots.js"></script>
-    <script src="js/modules/monotonic.js"></script>
-    <script src="js/modules/circle.js"></script>
-    <script src="js/modules/trig.js"></script>
-    <script src="js/modules/more-kit.js"></script>
-    <script src="js/modules/algebra.js"></script>
-    <script src="js/modules/calculus.js"></script>
-    <script src="js/modules/geometry.js"></script>
     <script src="js/curriculum.js"></script>
-    <script src="js/modules/question-kit.js"></script>
-    <script src="js/modules/q10.js"></script>
-    <script src="js/modules/q11.js"></script>
-    <script src="js/modules/q12.js"></script>
-    <script src="js/catalog.js"></script>
+    <script src="js/home.js"></script>
   </body>
 </html>

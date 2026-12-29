@@ -243,149 +243,370 @@ body {
   border-color: var(--accent);
 }
 
+/* ---------- landing page ---------- */
+
+.home > section + section {
+  margin-top: 64px;
+}
+
+.home h2 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  color: var(--strong);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: center;
+  padding-top: 40px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(34px, 4.4vw, 60px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--strong);
+}
+
+.hero-text > p {
+  max-width: 46ch;
+  margin: 20px 0 28px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.btn.primary {
+  display: inline-block;
+  padding: 13px 24px;
+  border-color: transparent;
+  background: #5b4fe0;
+  color: #fff;
+  text-decoration: none;
+}
+
+.demo {
+  min-width: 0;
+  padding: 18px;
+}
+
+.demo p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.demo-statement :is(.A, .B, .rel) {
+  font-family: var(--mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo canvas {
+  display: block;
+  width: 100%;
+}
+
+.demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 10px;
+}
+
+.demo-controls .icon-btn {
+  flex: none;
+}
+
+/* js/home.js paints the tried values of m into --tried */
+#demo-m::-webkit-slider-runnable-track {
+  background: var(--tried, none), var(--line);
+}
+
+#demo-m::-moz-range-track {
+  background: var(--tried, none), var(--line);
+}
+
+.demo-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.demo-note a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+}
+
+.how li {
+  counter-increment: how;
+  padding-top: 16px;
+  border-top: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.how h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.how h3::before {
+  content: counter(how) '. ';
+  color: var(--accent);
+}
+
+.how p {
+  max-width: 44ch;
+  margin: 8px 0 0;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.grade-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.grade-card {
+  padding: 22px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.grade-card h3 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--strong);
+}
+
+.grade-card p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.grade-card ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.45;
+}
+
+.grade-card li + li {
+  margin-top: 8px;
+}
+
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 16px;
+  }
+
+  .how,
+  .grade-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .home > section + section {
+    margin-top: 48px;
+  }
+}
+
 /* ---------- problem list ---------- */
+
+.page-title {
+  margin: 20px 0 16px;
+  font-size: 30px;
+  letter-spacing: -0.01em;
+  color: var(--strong);
+}
 
 .catalog-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-}
-
-.catalog-bar .btn {
-  text-decoration: none;
+  margin-bottom: 24px;
 }
 
 .catalog-bar input {
   flex: 1;
-  min-width: 180px;
+  min-width: 220px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
 }
 
 .catalog-bar input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 #count {
-  font-size: 13px;
-  color: var(--faint);
-}
-
-.fold > summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  user-select: none;
-  list-style: none;
-  border-radius: 10px;
-}
-
-.fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-/* chevron: points right when closed, down when open */
-.fold > summary::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin: 0 4px;
-  border: solid var(--accent);
-  border-width: 0 2px 2px 0;
-  transform: rotate(-45deg);
-  transition: transform 0.2s;
-}
-
-.fold[open] > summary::before {
-  transform: rotate(45deg);
-}
-
-.fold > summary :is(h2, h3) {
-  margin: 0;
-}
-
-.grade {
-  margin-top: 28px;
-}
-
-.grade > summary {
-  padding: 6px 0 10px;
-  border-bottom: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.grade h2 {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--strong);
-}
-
-.chapter > summary {
-  padding: 16px 0 10px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.chapter h3 {
-  font-size: 19px;
   font-weight: 600;
 }
 
-.chapter > .problems {
-  margin: 12px 0 0 22px;
+/* out of the row while empty, but still announced when it fills */
+#count:empty {
+  position: absolute;
 }
 
-.fold[data-total='0'] > summary h3 {
-  color: var(--faint);
+.grade-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
 }
 
-@media (max-width: 600px) {
-  .chapter > .problems {
-    margin-left: 8px;
-  }
-}
-
-.total {
-  font-size: 12px;
+.grade-tabs a {
+  padding: 8px 18px;
+  border-radius: 9px;
   font-weight: 600;
   color: var(--dim);
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--code-bg);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.grade-tabs a:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.grade-tabs a[aria-current] {
+  color: #fff;
+  background: #5b4fe0;
+}
+
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.chapter-nav {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 2px;
+  max-height: calc(100vh - 32px);
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.chapter-nav a {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--dim);
+  text-decoration: none;
+}
+
+.chapter-nav a:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.chapter-nav a[aria-current] {
+  color: var(--strong);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.chapter {
+  scroll-margin-top: 16px;
+}
+
+#catalog {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+}
+
+.chapter-no {
+  margin: 0;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.chapter h2 {
+  margin: 2px 0 14px;
+  font-size: 21px;
+  line-height: 1.3;
+  text-wrap: balance;
+  color: var(--strong);
 }
 
 .problems {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 12px;
 }
 
 .problem {
   display: flex;
   flex-direction: column;
-  padding: 14px 16px;
+  padding: 16px 18px;
   color: var(--text);
   text-decoration: none;
+}
+
+.problem,
+.grade-card {
   transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
-.problem:hover,
-.problem:focus-visible {
+:is(.problem, .grade-card):is(:hover, :focus-visible) {
   border-color: var(--accent);
   transform: translateY(-2px);
   box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-.problem-name {
-  font-size: 12px;
-  font-weight: 600;
+.problem h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--strong);
+}
+
+.problem-lesson,
+.problem-more {
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--dim);
+}
+
+.problem-lesson {
+  margin: 4px 0 0;
+}
+
+.problem-more {
+  margin: 12px 0 0;
 }
 
 .statement-text {
   flex: 1;
-  margin: 6px 0 0;
-  line-height: 1.7;
+  margin: 12px 0 0;
+  line-height: 1.6;
 }
 
 .statement-text .A,
@@ -400,6 +621,51 @@ body {
   padding: 24px;
   text-align: center;
   color: var(--dim);
+}
+
+/* on narrow screens the chapter list becomes a row of chips that stays on top */
+@media (max-width: 960px) {
+  .catalog-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .chapter-nav {
+    top: 8px;
+    z-index: 2;
+    display: flex;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
+
+  .chapter-nav a {
+    flex: none;
+    max-width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chapter {
+    scroll-margin-top: 76px;
+  }
+}
+
+@media (max-width: 600px) {
+  .grade-card ul {
+    display: none;
+  }
+
+  .grade-tabs {
+    width: 100%;
+  }
+
+  .grade-tabs a {
+    flex: 1;
+    padding: 10px 4px;
+    text-align: center;
+  }
 }
 
 /* ---------- module tabs ---------- */

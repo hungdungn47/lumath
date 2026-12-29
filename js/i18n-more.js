@@ -1,7 +1,20 @@
 // Strings for the algebra, calculus and geometry modules.
 I18n.add(
   {
-    'catalog.link': 'All problems', 'catalog.tagline': 'Pick a problem and watch it move.', 'catalog.search': 'Search problems…', 'catalog.count': '{n} problems · {types} types', 'catalog.empty': 'No problem matches.',
+    'catalog.link': 'All problems', 'catalog.search': 'Search problems…', 'catalog.empty': 'No problem matches. Try a shorter word, such as “circle” or “log”.',
+    'catalog.title': 'Problems', 'catalog.grades': 'Grade', 'catalog.chapters': 'Chapters', 'catalog.chapter': 'Chapter {n}', 'catalog.lesson': 'Lesson {n}',
+    'catalog.found': '{n} found', 'catalog.examples': '{n} examples',
+
+    'home.title': 'Drag m and watch the problem move.',
+    'home.lead': 'Lumath turns the “find m” problems of grades 10, 11 and 12 into moving pictures, so you can see where the answer changes and why.',
+    'home.start': 'Choose a problem',
+    'home.demoNote': 'The slider turns green where the condition holds and red where it fails.',
+    'home.demoOpen': 'Open this problem',
+    'home.how': 'How it works',
+    'home.how1': 'Choose a problem', 'home.how1Text': 'Find it by grade and textbook chapter, or search by name. You can change the numbers to match your homework.',
+    'home.how2': 'Drag m', 'home.how2Text': 'The graph, circle or interval moves with m, and you see right away whether the condition holds.',
+    'home.how3': 'See the solution', 'home.how3Text': 'Press “Walkthrough” to go through each condition, or show the answer to check your own.',
+    'home.grades': 'Which grade are you in?', 'home.gradeInfo': '{chapters} chapters · {lessons} lessons',
     'group.basics': 'Sets & trig', 'group.algebra': 'Algebra', 'group.calculus': 'Calculus', 'group.geometry': 'Geometry',
     'nav.rootsign': 'Signs of roots', 'nav.exp': 'Exponential', 'nav.radical': 'Radicals',
     'nav.extrema': 'Cubic extrema', 'nav.quartic': 'Quartic extrema', 'nav.minmax': 'Max & min',
@@ -110,7 +123,20 @@ I18n.add(
     'ellipse.intro': 'The line is tangent exactly when n² = Ak² + B, and cuts twice when n² is smaller.',
   },
   {
-    'catalog.link': 'Danh sách bài', 'catalog.tagline': 'Chọn một bài và xem nó chuyển động.', 'catalog.search': 'Tìm bài toán…', 'catalog.count': '{n} bài · {types} dạng', 'catalog.empty': 'Không có bài nào phù hợp.',
+    'catalog.link': 'Danh sách bài', 'catalog.search': 'Tìm bài toán…', 'catalog.empty': 'Không có bài nào phù hợp. Hãy thử từ ngắn hơn, như “đường tròn” hoặc “lôgarit”.',
+    'catalog.title': 'Danh sách bài toán', 'catalog.grades': 'Lớp', 'catalog.chapters': 'Các chương', 'catalog.chapter': 'Chương {n}', 'catalog.lesson': 'Bài {n}',
+    'catalog.found': '{n} kết quả', 'catalog.examples': '{n} bài mẫu',
+
+    'home.title': 'Kéo m, xem bài toán chuyển động.',
+    'home.lead': 'Lumath biến các bài toán “tìm m” của Toán 10, 11, 12 thành hình động. Bạn thấy ngay đáp án thay đổi ở đâu và vì sao.',
+    'home.start': 'Chọn bài toán',
+    'home.demoNote': 'Thanh trượt chuyển xanh ở chỗ m thỏa mãn, đỏ ở chỗ không thỏa mãn.',
+    'home.demoOpen': 'Mở bài này',
+    'home.how': 'Cách dùng',
+    'home.how1': 'Chọn bài toán', 'home.how1Text': 'Tìm theo lớp và chương trong sách giáo khoa, hoặc gõ tên bài. Bạn có thể đổi số cho khớp với bài tập của mình.',
+    'home.how2': 'Kéo m', 'home.how2Text': 'Đồ thị, đường tròn hay khoảng số di chuyển theo m, và bạn biết ngay điều kiện đúng hay sai.',
+    'home.how3': 'Xem lời giải', 'home.how3Text': 'Bấm “Giải từng bước” để đi qua từng điều kiện, hoặc xem đáp án để so với bài làm của bạn.',
+    'home.grades': 'Bạn đang học lớp mấy?', 'home.gradeInfo': '{chapters} chương · {lessons} bài học',
     'group.basics': 'Tập hợp & lượng giác', 'group.algebra': 'Đại số', 'group.calculus': 'Giải tích', 'group.geometry': 'Hình học',
     'nav.rootsign': 'Dấu của nghiệm', 'nav.exp': 'PT mũ', 'nav.radical': 'PT chứa căn',
     'nav.extrema': 'Cực trị bậc ba', 'nav.quartic': 'Cực trị trùng phương', 'nav.minmax': 'GTLN & GTNN',
