@@ -23,7 +23,7 @@ Every lesson of grades 10–12 has at least one problem type (84 in total). The 
 | Two circles (*Hai đường tròn*) | they cut, touch, are apart or nested | J(m; 0) |
 | Line & ellipse (*Elip*) | a line cuts, touches or misses it | x²/4 + y² = 1 |
 
-The home page (`index.html`) lists every example as a searchable set of problems, arranged by grade (10, 11, 12) and textbook chapter, each card labelled with its lesson; clicking one opens `visualize.html`. A link such as `visualize.html#exp/1` opens the second example of that tab.
+The home page (`index.html`) explains what Lumath is, with one problem to try on the spot. The problem list (`problems.html`) has one card per problem type: pick a grade, jump to a textbook chapter, or search across all grades. `problems.html#g11` opens a grade and `problems.html#g11c5` a chapter. Clicking a card opens `visualize.html`; a link such as `visualize.html#exp/1` opens the second example of that tab.
 
 Every tab has editable parameters, the same m slider, play button, walkthrough and m-axis answer.
 
@@ -77,7 +77,8 @@ Any set whose endpoints move at different rates also gets the validity condition
 ## Project structure
 
 ```
-index.html          home page: list of all example problems
+index.html          landing page: what Lumath is, a live demo, links to each grade
+problems.html       problem list, by grade and chapter
 visualize.html      visualizer page
 css/style.css       styles
 js/theme.js         light / dark / system theme, loaded in <head> to avoid a flash
@@ -90,9 +91,11 @@ js/problems-more.js solvers for the algebra, calculus and geometry types
 js/scene.js         canvas shell: status line, m-axis tracks, plot helpers, particles
 js/modules/         problem types; question-kit.js + q10–q12.js hold one question per lesson
 js/background.js    animated starfield behind the page
-js/curriculum.js    home page outline: grade 10–12 chapters and lessons
-js/catalog.js       the home page list
-js/reader.js        input parsing shared by both pages
+js/curriculum.js    problem list outline: grade 10–12 chapters and lessons
+js/home.js          the landing page: live demo and grade cards
+js/thumbs.js        pictures on the problem cards, drawn by the modules
+js/catalog.js       the problem list
+js/reader.js        input parsing shared by all pages
 js/app.js           shared UI: tabs, problem builder, slider, play, walkthrough, step cards
 tests/              Node tests for the solvers and translations
 ```
@@ -108,4 +111,4 @@ node tests/i18n.test.js     # dictionaries match, every used key exists, Vietnam
 
 ## Adding a language
 
-Add a new block next to `en` and `vi` in `js/i18n.js` (and in `js/i18n-modules.js`, extending `I18n.add`) and a button for it in the `#lang` switch in `index.html` and `visualize.html`. Any key you leave out falls back to English. `tests/i18n.test.js` currently compares only `en` and `vi`, so add the new language to its key check. (The sliding highlight needs a position rule for a third button, like the ones for `.switch-thumb` in `css/style.css`.)
+Add a new block next to `en` and `vi` in `js/i18n.js` (and in `js/i18n-modules.js`, extending `I18n.add`) and a button for it in the `#lang` switch in `index.html`, `problems.html` and `visualize.html`. Any key you leave out falls back to English. `tests/i18n.test.js` currently compares only `en` and `vi`, so add the new language to its key check. (The sliding highlight needs a position rule for a third button, like the ones for `.switch-thumb` in `css/style.css`.)

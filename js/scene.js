@@ -46,6 +46,7 @@
   };
   // Mutated in place on theme change so every holder of SceneColors sees the new palette.
   const C = { ...PALETTES[Theme.resolved] };
+  Theme.onChange((theme) => Object.assign(C, PALETTES[theme]));
   const FONT = '"Space Grotesk", ui-sans-serif, system-ui, sans-serif';
   const MONO = '"JetBrains Mono", ui-monospace, monospace';
   const PAINT_N = 600;
@@ -72,8 +73,10 @@
   }
 
   class Scene {
-    constructor(canvas) {
+    // compact: only the picture and status line, no m-axis section (landing page demo)
+    constructor(canvas, { compact = false } = {}) {
       this.cv = canvas;
+      this.compact = compact;
       this.ctx = canvas.getContext('2d');
       this.particles = [];
       this.rings = [];
@@ -90,8 +93,7 @@
       this.W = 800;
       this.H = 600;
       new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
-      Theme.onChange((theme) => {
-        Object.assign(C, PALETTES[theme]);
+      Theme.onChange(() => {
         if (this.tracks) this.recolor();
       });
       this.resize();
@@ -164,7 +166,7 @@
       const top = this.view ? this.view.height : 292;
       this.L = { ...(this.view && this.view.rows), divider: top, mHead: top + 30, tracksTop: top + 54, trackH: 44 };
       this.L.mAxis = this.L.tracksTop + nTracks * this.L.trackH + 18;
-      const H = this.L.mAxis + 58;
+      const H = this.compact ? top : this.L.mAxis + 58;
       const dpr = window.devicePixelRatio || 1;
       this.cv.width = Math.round(W * dpr);
       this.cv.height = Math.round(H * dpr);
@@ -251,7 +253,7 @@
       const color = truth ? C.yes : C.no;
       const [cx, cy] = this.view.focusPoint(this);
       this.burst(cx, cy, color, truth ? 70 : 30, truth ? 300 : 180);
-      this.burst(this.mPx(this.m), this.L.mAxis, color, truth ? 50 : 24, truth ? 240 : 150);
+      if (!this.compact) this.burst(this.mPx(this.m), this.L.mAxis, color, truth ? 50 : 24, truth ? 240 : 150);
       if (this.onTruthChange) this.onTruthChange(truth);
     }
 
@@ -279,7 +281,7 @@
       if (!this.view) return;
       this.view.draw(this);
       this.drawStatus();
-      this.drawMSection();
+      if (!this.compact) this.drawMSection();
       this.drawParticles();
     }
 
