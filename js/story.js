@@ -463,20 +463,7 @@
   });
 
   if (space) {
-    let grab = null;
-    cv.classList.add('turns');
-    cv.addEventListener('pointerdown', (e) => {
-      grab = [e.clientX, e.clientY];
-      cv.setPointerCapture(e.pointerId);
-    });
-    cv.addEventListener('pointermove', (e) => {
-      if (!grab) return;
-      cam.turn((grab[0] - e.clientX) * 0.008, (e.clientY - grab[1]) * 0.008);
-      // never below the ground: without perspective the axes would look left-handed from there
-      cam.pitch = Math.max(0, cam.pitch);
-      grab = [e.clientX, e.clientY];
-    });
-    for (const end of ['pointerup', 'pointercancel']) cv.addEventListener(end, () => (grab = null));
+    Kit.dragToTurn(cv, cam);
     for (const b of document.querySelectorAll('#views button')) {
       const goal = { home: cam.home, top: [-Math.PI / 2, Math.PI / 2], side: [-Math.PI / 2, 0] }[b.dataset.view];
       b.addEventListener('click', () => cam.goTo(goal, still.matches));

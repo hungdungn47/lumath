@@ -239,5 +239,23 @@
     return { cam, draw };
   }
 
-  window.StoryKit = { tr, num, el, button, note, choices, answered, solution, progress, stage };
+  // Dragging the canvas turns a 3D scene.
+  function dragToTurn(cv, cam) {
+    let grab = null;
+    cv.classList.add('turns');
+    cv.addEventListener('pointerdown', (e) => {
+      grab = [e.clientX, e.clientY];
+      cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!grab) return;
+      cam.turn((grab[0] - e.clientX) * 0.008, (e.clientY - grab[1]) * 0.008);
+      // never below the ground: without perspective the axes would look left-handed from there
+      cam.pitch = Math.max(0, cam.pitch);
+      grab = [e.clientX, e.clientY];
+    });
+    for (const end of ['pointerup', 'pointercancel']) cv.addEventListener(end, () => (grab = null));
+  }
+
+  window.StoryKit = { tr, num, el, button, note, choices, answered, solution, progress, stage, dragToTurn };
 })();

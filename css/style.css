@@ -306,15 +306,10 @@ body {
   line-height: 1.6;
 }
 
-.demo-statement :is(.A, .B, .rel) {
-  font-family: var(--mono);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .demo canvas {
   display: block;
   width: 100%;
+  height: clamp(260px, 26vw, 360px);
 }
 
 .demo-controls {
@@ -328,13 +323,18 @@ body {
   flex: none;
 }
 
-/* js/home.js paints the tried values of m into --tried */
-#demo-m::-webkit-slider-runnable-track {
-  background: var(--tried, none), var(--line);
+#demo-read {
+  margin-bottom: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-#demo-m::-moz-range-track {
-  background: var(--tried, none), var(--line);
+#demo-read.ok {
+  color: var(--yes);
+}
+
+#demo-read.bad {
+  color: var(--no);
 }
 
 .demo-note {
@@ -2048,7 +2048,7 @@ input[type='range']::-moz-range-thumb {
   height: min(560px, calc(100vh - 190px));
 }
 
-.story-stage canvas.turns {
+:is(.story-stage, .demo) canvas.turns {
   touch-action: pan-y;
   cursor: grab;
 }
