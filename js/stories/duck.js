@@ -1,4 +1,4 @@
-// A lamp on a fence, as near as possible to the duck house: distance from a point to a line.
+// A lamp on a fence, as near as possible to the duck house: the smallest value of a quadratic.
 (function (root) {
   'use strict';
 
@@ -23,8 +23,8 @@
     topic: 'farm',
     level: 3,
     grade: 10,
-    frame: 'closest',
-    lesson: 'visualize.html#g10b20',
+    frame: 'optimum',
+    lesson: 'visualize.html#minmax',
     layout: 'list',
     stages: ['read', 'build', 'play', 'solve'],
     plan: ['Sau đó ta quay lại từng câu để dựng mảnh đất, hàng rào và chuồng vịt. Đủ dữ kiện rồi, bạn dời cột đèn dọc hàng rào để tìm chỗ tốt nhất, rồi mới giải trên giấy.', 'Then we go back sentence by sentence to draw the land, the fence and the duck house. When everything is there, you move the lamp along the fence to find the best spot, then work it out on paper.'],
@@ -46,13 +46,13 @@
         id: 'fence',
         need: true,
         text: ['Ông làm một hàng rào CE để chia mảnh đất làm 2 phần, một phần đào ao nuôi vịt (phần chứa điểm D) và một phần trồng rau (phần chứa điểm B). Điểm E nằm trên cạnh AB và cách đỉnh A một khoảng bằng 5 m.', 'He builds a fence CE that splits the land in two: one part becomes a duck pond (the part with D) and the other a vegetable garden (the part with B). The point E lies on the side AB, 5 m from A.'],
-        ask: ['Hàng rào CE nằm trên đường thẳng nào?', 'Which line contains the fence CE?'],
+        ask: ['Đi dọc hàng rào từ E tới C, cứ xa AB thêm 1 m thì xa AD thêm mấy mét?', 'Walking along the fence from E to C, how much further from AD do you get for each extra metre from AB?'],
         options: [
-          wrong('5x − 11y = 0', '5x − 11y = 0', ['Đó là đường thẳng AC có sẵn trên hình. Hàng rào là CE, còn E chưa có trên hình: phải tự lấy trên AB, cách A 5 m.', 'That is the line AC already in the figure. The fence is CE, and E is not in the figure yet: mark it yourself on AB, 5 m from A.']),
-          wrong('2x + y − 10 = 0', '2x + y − 10 = 0', ['Đường này qua E nhưng không qua C. (2; 1) là vectơ chỉ phương của CE, không phải vectơ pháp tuyến.', 'This passes through E but not C. (2; 1) is a direction vector of CE, not a normal vector.']),
-          right('x − 2y − 5 = 0', 'x − 2y − 5 = 0', ['E(5; 0) và C(55; 25) đều thoả mãn. Vectơ EC = (50; 25) cùng phương với (2; 1).', 'Both E(5; 0) and C(55; 25) satisfy it. The vector EC = (50; 25) is parallel to (2; 1).']),
+          wrong('2,2 m', '2.2 m', ['Đó là 55 : 25, tính theo đoạn AC có sẵn trên hình. Hàng rào là CE, còn E chưa có trên hình: phải tự lấy trên AB, cách A 5 m.', 'That is 55 : 25, along the segment AC already in the figure. The fence is CE, and E is not in the figure yet: mark it yourself on AB, 5 m from A.']),
+          wrong('0,5 m', '0.5 m', ['Ngược rồi: đó là 25 : 50, tức là xa AD thêm 1 m thì xa AB thêm 0,5 m.', 'The other way round: that is 25 : 50, the extra distance from AB for each metre from AD.']),
+          right('2 m', '2 m', ['Từ E tới C: xa AD thêm 55 − 5 = 50 m, xa AB thêm 25 m. Tỉ số là 50 : 25 = 2.', 'From E to C you get 55 − 5 = 50 m further from AD and 25 m further from AB. The ratio is 50 : 25 = 2.']),
         ],
-        math: ['E(5; 0), CE: x − 2y − 5 = 0', 'E(5; 0), CE: x − 2y − 5 = 0'],
+        math: ['E(5; 0). Điểm trên CE cách AB h mét: (5 + 2h; h)', 'E(5; 0). A point of CE at h metres from AB: (5 + 2h; h)'],
       },
       {
         id: 'house',
@@ -77,7 +77,7 @@
           wrong('M gần cạnh AB nhất', 'M is as near to AB as possible', ['Khoảng cách tới AB là thứ đề hỏi. Còn ánh sáng mạnh hay yếu là do khoảng cách tới chuồng vịt.', 'The distance to AB is what is asked. How bright it is depends on the distance to the duck house.']),
           right('M gần chuồng vịt D nhất', 'M is as near to the duck house D as possible', ['Đèn càng gần thì chuồng càng sáng. Đề không nói thẳng điều này, bạn phải tự dịch ra.', 'The nearer the lamp, the brighter the house. The text never says this outright: you have to translate it.']),
         ],
-        math: ['Tìm M trên đoạn EC để DM ngắn nhất, rồi tính d(M, AB)', 'Find M on EC with DM shortest, then d(M, AB)'],
+        math: ['M(5 + 2h; h). Tìm h để DM ngắn nhất', 'M(5 + 2h; h). Find h so that DM is shortest'],
       },
     ],
 
@@ -96,7 +96,7 @@
         const a = num(angle(h), 0);
         return h > BEST ? [`DM = ${num(dist(h))} m, vẫn còn ngắn hơn được. Góc DMC đang là ${a}°. Dời đèn về phía E.`, `DM = ${num(dist(h))} m can still get shorter. The angle DMC is ${a}°. Move the lamp towards E.`] : [`DM = ${num(dist(h))} m, bạn đi quá rồi. Góc DMC đang là ${a}°. Dời đèn về phía C một chút.`, `DM = ${num(dist(h))} m: you went too far. The angle DMC is ${a}°. Move the lamp a little towards C.`];
       },
-      found: () => ['Bạn đã tìm ra trên hình: DM ngắn nhất khi vuông góc với hàng rào. Giờ tính bằng giấy bút:', 'You found it on the picture: DM is shortest when it is perpendicular to the fence. Now the calculation:'],
+      found: () => ['Bạn đã tìm ra trên hình: DM ngắn nhất khi đèn cách AB 3 m, và lúc đó DM vuông góc với hàng rào. Giờ tính bằng giấy bút:', 'You found it on the picture: DM is shortest when the lamp is 3 m from AB, and then DM is perpendicular to the fence. Now the calculation:'],
     },
 
     scene: {
@@ -168,6 +168,11 @@
           ctx.beginPath();
           ctx.arc(x, y, 24 * s, 0, 7);
           ctx.fill();
+          const way = e.extra === 'triangles';
+          if (!way) {
+            seg(D, [0, m[1]], C.A, 2, [4, 4]);
+            seg([0, m[1]], m, C.A, 2, [4, 4]);
+          }
           seg(D, m, C.inter, 2.5);
           seg(m, [m[0], 0], C.no, 2, [4, 4]);
           const deg = angle(e.t);
@@ -190,6 +195,22 @@
           d.text(`${e.tr(['góc', 'angle'])} DMC = ${num(deg, 0)}°   DM = ${num(dist(e.t), 1)} m`, W / 2, oy + 46, { size: size + 1, align: 'center', mono: true, color: square ? C.yes : C.text });
           d.text('M', x + 11, y + 17, { size: size + 1 });
         }
+        if (e.extra === 'triangles') {
+          seg(F, [55, 0], C.no, 2, [4, 4]);
+          d.dot(...P([55, 0]), 4, C.no);
+          name('H', [55, 0], 0, 19, C.no);
+          // the same angle at E and at C
+          const a = Math.atan2(1, 2);
+          ctx.strokeStyle = C.no;
+          ctx.lineWidth = 2;
+          for (const [q, from, r] of [[E, -a, 14], [F, Math.PI - a, 9]]) {
+            ctx.beginPath();
+            ctx.arc(...P(q), r * s, from, from + a);
+            ctx.stroke();
+            const w = from + a / 2;
+            d.text('α', P(q)[0] + (r + 3) * s * Math.cos(w), P(q)[1] + (r + 3) * s * Math.sin(w) + 5, { size, align: 'center', color: C.no });
+          }
+        }
         if (h) {
           const [x, y] = P(D);
           const r = (small ? 7 : 10) * h;
@@ -202,9 +223,33 @@
     },
 
     solve: [
-      [['DM ⟂ CE ⇒ DM: 2x + y − 25 = 0', 'DM ⟂ CE ⇒ DM: 2x + y − 25 = 0'], ['DM ngắn nhất khi M là hình chiếu của D trên CE. Vectơ chỉ phương (2; 1) của CE là vectơ pháp tuyến của DM.', 'DM is shortest when M is the foot of the perpendicular from D to CE. The direction vector (2; 1) of CE is a normal vector of DM.']],
-      [['x − 2y − 5 = 0 và 2x + y − 25 = 0 ⇒ M(11; 3)', 'x − 2y − 5 = 0 and 2x + y − 25 = 0 ⇒ M(11; 3)'], ['M là giao điểm của CE và DM. Vì 5 < 11 < 55 nên M nằm giữa E và C.', 'M is where CE and DM meet. Since 5 < 11 < 55, M lies between E and C.']],
-      [['d(M, AB) = 3', 'd(M, AB) = 3'], ['AB nằm trên trục Ox nên khoảng cách từ M tới AB chính là tung độ của M.', 'AB lies on Ox, so the distance from M to AB is the y-coordinate of M.']],
+      [['DM² = (5 + 2h)² + (25 − h)²', 'DM² = (5 + 2h)² + (25 − h)²'], ['Gọi h là khoảng cách từ M tới AB, 0 < h < 25. M cách AD 5 + 2h và thấp hơn D 25 − h, rồi dùng định lí Pythagore.', 'Let h be the distance from M to AB, 0 < h < 25. M is 5 + 2h from AD and 25 − h below D, then use Pythagoras.']],
+      [['DM² = 5h² − 30h + 650 = 5(h − 3)² + 605', 'DM² = 5h² − 30h + 650 = 5(h − 3)² + 605'], ['Khai triển, gom lại rồi viết thành bình phương. Đây là hàm số bậc hai theo h.', 'Expand, collect and complete the square. This is a quadratic function of h.']],
+      [['DM² ≥ 605, dấu bằng khi h = 3', 'DM² ≥ 605, with equality when h = 3'], ['DM ngắn nhất khi DM² nhỏ nhất. h = 3 nằm giữa 0 và 25 nên M nằm giữa E và C.', 'DM is shortest when DM² is smallest. h = 3 is between 0 and 25, so M lies between E and C.']],
+    ],
+    ways: [
+      {
+        id: 'triangles',
+        t: BEST,
+        name: ['Tam giác vuông và tỉ số lượng giác', 'Right triangles and trigonometry'],
+        lines: [
+          [['DM ⟂ CE, kẻ CH ⟂ AB: CH = 25, EH = 55 − 5 = 50', 'DM ⟂ CE, draw CH ⟂ AB: CH = 25, EH = 55 − 5 = 50'], ['Đường ngắn nhất từ D tới hàng rào là đường vuông góc.', 'The shortest way from D to the fence is the perpendicular.']],
+          [['EC = √(50² + 25²) = 25√5, sin α = 1/√5, cos α = 2/√5', 'EC = √(50² + 25²) = 25√5, sin α = 1/√5, cos α = 2/√5'], ['Tam giác CEH vuông tại H, α là góc CEH.', 'The triangle CEH has a right angle at H, and α is the angle CEH.']],
+          [['Góc DCM = α ⇒ CM = 55·cos α = 22√5', 'Angle DCM = α ⇒ CM = 55·cos α = 22√5'], ['DC ∥ AB nên hai góc so le trong bằng nhau. Tam giác DMC vuông tại M.', 'DC ∥ AB, so the alternate angles are equal. The triangle DMC has a right angle at M.']],
+          [['EM = 25√5 − 22√5 = 3√5 ⇒ d(M, AB) = 3√5·sin α = 3', 'EM = 25√5 − 22√5 = 3√5 ⇒ d(M, AB) = 3√5·sin α = 3'], ['Trong tam giác vuông có cạnh huyền EM, khoảng cách tới AB là cạnh đối của góc α.', 'In the right triangle with hypotenuse EM, the distance to AB is the side opposite α.']],
+        ],
+      },
+      {
+        id: 'line',
+        t: BEST,
+        name: ['Phương trình đường thẳng', 'Equations of lines'],
+        lines: [
+          [['EC = (50; 25) cùng phương (2; 1) ⇒ CE: x − 2y − 5 = 0', 'EC = (50; 25) is parallel to (2; 1) ⇒ CE: x − 2y − 5 = 0'], ['Đường thẳng qua E(5; 0) có vectơ chỉ phương (2; 1).', 'The line through E(5; 0) with direction vector (2; 1).']],
+          [['DM ⟂ CE ⇒ DM: 2x + y − 25 = 0', 'DM ⟂ CE ⇒ DM: 2x + y − 25 = 0'], ['DM ngắn nhất khi M là hình chiếu của D trên CE. Vectơ chỉ phương (2; 1) của CE là vectơ pháp tuyến của DM.', 'DM is shortest when M is the foot of the perpendicular from D to CE. The direction vector (2; 1) of CE is a normal vector of DM.']],
+          [['x − 2y − 5 = 0 và 2x + y − 25 = 0 ⇒ M(11; 3)', 'x − 2y − 5 = 0 and 2x + y − 25 = 0 ⇒ M(11; 3)'], ['M là giao điểm của CE và DM. Vì 5 < 11 < 55 nên M nằm giữa E và C.', 'M is where CE and DM meet. Since 5 < 11 < 55, M lies between E and C.']],
+          [['d(M, AB) = 3', 'd(M, AB) = 3'], ['AB nằm trên trục Ox nên khoảng cách từ M tới AB chính là tung độ của M.', 'AB lies on Ox, so the distance from M to AB is the y-coordinate of M.']],
+        ],
+      },
     ],
     pickAsk: ['Bạn sẽ ghi đáp án nào?', 'What do you write as the answer?'],
     pick: [
@@ -216,8 +261,8 @@
       {
         id: 'direct',
         ask: ['Chuồng vịt cách hàng rào bao xa?', 'How far is the duck house from the fence?'],
-        line: ['d(D, CE) = |0 − 2·25 − 5| / √5 = 11√5 ≈ 24,6 m', 'd(D, CE) = |0 − 2·25 − 5| / √5 = 11√5 ≈ 24.6 m'],
-        text: ['Hỏi thế này thì dùng ngay công thức khoảng cách, không cần tìm M.', 'For this question the distance formula is enough. There is no need to find M.'],
+        line: ['DM = √605 = 11√5 ≈ 24,6 m', 'DM = √605 = 11√5 ≈ 24.6 m'],
+        text: ['Đây chính là giá trị nhỏ nhất vừa tìm được. Ai đã học phương trình đường thẳng có thể dùng ngay công thức khoảng cách từ D tới CE.', 'This is the smallest value just found. If you know equations of lines, the distance formula from D to CE gives it at once.'],
       },
       {
         id: 'area',

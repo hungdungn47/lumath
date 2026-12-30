@@ -277,28 +277,40 @@
         update(o.ok ? '[data-extra]' : `[data-choice="pick-${i}"]`);
       }));
       if (!finished.solve()) return;
-      work.append(el('p', 'frame', t('story.frame', { name: t('story.frame.' + p.frame) })), extras());
+      work.append(el('p', 'frame', t('story.frame', { name: t('story.frame.' + p.frame) })));
+      if (p.ways) work.append(ways());
+      work.append(extras());
       if (p.twins) work.append(twins());
       work.append(related());
     },
   };
 
-  function extras() {
+  const extras = () => foldable(t('story.more'), t('story.moreLead'), p.extras);
+  const ways = () => foldable(t('story.ways'), t('story.waysLead'), p.ways);
+
+  // Buttons that open one at a time and may show something on the scene: another question
+  // (ask, line, text) or another solution (name, lines).
+  function foldable(title, lead, entries) {
     const box = el('section', 'extra');
-    box.append(el('h3', '', t('story.more')), el('p', '', t('story.moreLead')));
-    for (const x of p.extras) {
+    box.append(el('h3', '', title), el('p', '', lead));
+    for (const x of entries) {
       const on = state.extra === x.id;
       const b = button('twin', '', () => {
         setPlaying(false);
         state.extra = on ? null : x.id;
         if (!on && x.t != null) moveTo(x.t);
-        update(`[data-extra="${x.id}"]`);
+        // keep the button just tapped in view, with what it opened below it
+        render();
+        const again = $(`[data-extra="${x.id}"]`);
+        again.focus({ preventScroll: true });
+        if (!on) reveal(again);
       });
       b.dataset.extra = x.id;
       b.setAttribute('aria-expanded', String(on));
-      b.append(el('span', '', tr(x.ask)));
-      if (on) b.append(el('span', 'bone', tr(x.line)), el('span', '', tr(x.text)));
+      b.append(el('span', '', tr(x.ask || x.name)));
+      if (on && x.line) b.append(el('span', 'bone', tr(x.line)), el('span', '', tr(x.text)));
       box.append(b);
+      if (on && x.lines) box.append(solution(x.lines));
     }
     return box;
   }

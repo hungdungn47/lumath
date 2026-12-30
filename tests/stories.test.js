@@ -44,6 +44,11 @@ for (const s of Stories) {
   }
   for (const [math, why] of s.solve) assert(isText(math) && isPair(why), at('solution'));
   for (const x of s.extras) assert(isPair(x.ask) && isText(x.line) && isPair(x.text), at(x.id));
+  for (const x of s.ways || []) {
+    assert(isPair(x.name) && x.lines.length, at(x.id));
+    for (const [math, why] of x.lines) assert(isPair(math) && isPair(why), at(x.id));
+  }
+  assert.strictEqual(new Set([...s.extras, ...(s.ways || [])].map((x) => x.id)).size, s.extras.length + (s.ways || []).length, at('ids'));
   for (const x of s.twins || []) assert(isPair(x.text) && isPair(x.bone), at('twin'));
 
   // the slider: every position has a readout, wrong ones a hint, and the answer is accepted
@@ -154,8 +159,17 @@ const argmax = (f, a, b) => {
   const on = (a, b, c, [x, y]) => near(a * x + b * y + c, 0);
   for (const p of [E, C, lamp(BEST)]) on(1, -2, -5, p);
   for (const p of [D, lamp(BEST)]) on(2, 1, -25, p);
-  for (const p of [A, C]) on(5, -11, 0, p); // the wrong choice really is the line AC
-  on(2, 1, -10, E);
+  for (let h = 0; h <= 25; h++) {
+    near(dist(h) ** 2, 5 * h * h - 30 * h + 650);
+    near(dist(h) ** 2, 5 * (h - 3) ** 2 + 605);
+  }
+  near((C[0] - E[0]) / C[1], 2);
+  near(C[0] / C[1], 2.2); // the wrong choice really is the slope of AC
+  const r5 = Math.sqrt(5);
+  near(d(E, C), 25 * r5);
+  near(d(C, lamp(BEST)), 22 * r5);
+  near((55 * 2) / r5, 22 * r5);
+  near((3 * r5) / r5, BEST);
   near(argmax((h) => -dist(h), 0, 25), BEST, 0.002);
   near(angle(BEST), 90);
   near(dist(BEST), 11 * Math.sqrt(5));
