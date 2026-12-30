@@ -557,6 +557,15 @@ body {
   text-decoration: none;
 }
 
+.nav-grade {
+  flex: none;
+  align-self: center;
+  padding: 9px 12px 3px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 .chapter-nav a:hover {
   color: var(--text);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -576,6 +585,92 @@ body {
   display: grid;
   gap: 40px;
   min-width: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.filters select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+
+.filters select.on {
+  border-color: var(--accent);
+}
+
+.filters #random {
+  margin-left: auto;
+}
+
+.filters .btn {
+  padding: 8px 14px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.problem .tags {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.skill-tag {
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--code-text);
+  background: var(--code-bg);
+}
+
+.skill-tag.real {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.level {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.problem .level {
+  margin-right: 4px;
+}
+
+.level-1,
+.solved {
+  color: var(--yes);
+}
+
+.level-2 {
+  color: var(--inter-text);
+}
+
+.level-3 {
+  color: var(--no);
+}
+
+.solved {
+  font-weight: 700;
 }
 
 .chapter-no {
@@ -639,8 +734,7 @@ body {
   color: var(--strong);
 }
 
-.problem-lesson,
-.problem-more {
+.problem-lesson {
   font-size: 13px;
   line-height: 1.4;
   color: var(--dim);
@@ -648,10 +742,6 @@ body {
 
 .problem-lesson {
   margin: 4px 0 0;
-}
-
-.problem-more {
-  margin: 12px 0 0;
 }
 
 .statement-text {
@@ -725,6 +815,15 @@ body {
     width: 100%;
   }
 
+  .filters select {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+  }
+
+  .filters #random {
+    margin-left: 0;
+  }
+
   .grade-tabs a {
     flex: 1;
     padding: 10px 4px;
@@ -755,6 +854,11 @@ body {
   font-size: 13px;
   color: var(--dim);
   padding: 0 4px 4px;
+}
+
+/* on its own, without the row of types below it (story.html) */
+#crumb {
+  padding: 0 4px 12px;
 }
 
 .crumb > * + *::before {
@@ -1563,26 +1667,6 @@ input[type='range']::-moz-range-thumb {
 
 /* ---------- word problems (story.html) ---------- */
 
-.story-teaser {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px 32px;
-  padding: 26px 28px;
-}
-
-.story-teaser h2 {
-  margin: 0 0 8px;
-}
-
-.story-teaser p {
-  max-width: 60ch;
-  margin: 0;
-  line-height: 1.6;
-  color: var(--dim);
-}
-
 .stepper {
   position: relative;
   display: flex;
@@ -2050,46 +2134,12 @@ input[type='range']::-moz-range-thumb {
   text-decoration: none;
 }
 
-/* the list (practice.html) */
-.practice-lead {
-  max-width: 70ch;
-  margin: 0 0 18px;
-  line-height: 1.6;
-  color: var(--dim);
-}
-
-.practice-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.practice-bar select {
-  width: auto;
-  padding: 11px 14px;
-}
-
-.practice-bar #count {
-  margin-left: 4px;
-}
-
-#list .problem-more {
-  margin-top: auto;
-  padding-top: 12px;
-}
-
 .clip {
   flex: none;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-}
-
-.problem-more.finished {
-  color: var(--yes);
 }
 
 /* on a phone the scene stays on top while the text scrolls under it */

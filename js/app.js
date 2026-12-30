@@ -553,30 +553,17 @@
   function buildTabs() {
     tabs.innerHTML = '';
     tabs.setAttribute('aria-label', t('modules.label'));
-    const lang = I18n.lang;
-    for (const grade of Curriculum) {
-      for (const chapter of grade.chapters) {
-        const lesson = chapter.lessons.find((l) => l.types.includes(mod.id));
-        if (!lesson) continue;
-        const crumb = el('div', 'crumb');
-        const link = (text, href) => Object.assign(el('a', '', text), { href });
-        crumb.append(
-          link(t('catalog.link'), 'problems.html'),
-          link(grade[lang], `problems.html#${grade.id}`),
-          link(chapter[lang], `problems.html#${chapter.id}`),
-          el('b', '', lesson[lang]),
-        );
-        const line = el('div', 'tab-row');
-        for (const id of chapter.lessons.flatMap((l) => l.types)) {
-          const a = el('a', id === mod.id ? 'tab active' : 'tab', t('nav.' + id));
-          a.href = '#' + id;
-          if (id === mod.id) a.setAttribute('aria-current', 'page');
-          line.append(a);
-        }
-        tabs.append(crumb, line);
-        return;
-      }
+    const lesson = Curriculum.flatMap((g) => g.chapters.flatMap((c) => c.lessons)).find((l) => l.types.includes(mod.id));
+    const crumb = el('div', 'crumb');
+    const chapter = fillCrumb(crumb, lesson.id);
+    const line = el('div', 'tab-row');
+    for (const id of chapter.lessons.flatMap((l) => l.types)) {
+      const a = el('a', id === mod.id ? 'tab active' : 'tab', t('nav.' + id));
+      a.href = '#' + id;
+      if (id === mod.id) a.setAttribute('aria-current', 'page');
+      line.append(a);
     }
+    tabs.append(crumb, line);
   }
 
   // Everything around the canvas that depends on the module and language.

@@ -20,10 +20,9 @@ const keys = I18n.keys('vi');
 
 for (const s of Stories) {
   const at = (what) => `${s.id}: ${what}`;
-  for (const key of [`topic.${s.topic}`, `level.${s.level}`, `story.frame.${s.frame}`]) assert(keys.includes(key), at(key));
+  for (const key of [`level.${s.level}`, `story.frame.${s.frame}`]) assert(keys.includes(key), at(key));
   for (const [, name] of s.scene.tabs || []) assert(isPair(name), at('tab'));
   assert(isPair(s.name) && isPair(s.scene.label) && isPair(s.pickAsk) && (!s.stages.includes('read') || isPair(s.plan)), at('texts'));
-  assert(fs.existsSync(path.join(__dirname, '..', s.lesson.split('#')[0])), at('lesson'));
 
   const questions = [s.pick];
   for (const x of s.text) {

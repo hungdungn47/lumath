@@ -1,6 +1,6 @@
 # ✦ Lumath
 
-**Math, lit up.** Lumath is a growing set of animated visualizers for high-school math problems, the kind that are hard to picture in your head.
+**Visualize high school math problems.** Lumath draws the problems of grades 10–12 as pictures you can drag, turn or play, with step-by-step solutions.
 
 Every lesson of grades 10–12 has at least one problem type (84 in total). The older sixteen are, one tab each (the tab is kept in the URL, e.g. `#trig`):
 
@@ -23,9 +23,9 @@ Every lesson of grades 10–12 has at least one problem type (84 in total). The 
 | Two circles (*Hai đường tròn*) | they cut, touch, are apart or nested | J(m; 0) |
 | Line & ellipse (*Elip*) | a line cuts, touches or misses it | x²/4 + y² = 1 |
 
-The home page (`index.html`) explains what Lumath is, with one problem to try on the spot. The problem list (`problems.html`) has one card per problem type: pick a grade, jump to a textbook chapter, or search across all grades. `problems.html#g11` opens a grade and `problems.html#g11c5` a chapter. Clicking a card opens `visualize.html`; a link such as `visualize.html#exp/1` opens the second example of that tab.
+The home page (`index.html`) explains what Lumath is, with one problem to try on the spot. The problem list (`problems.html`) has a card for every problem, short or long: pick a grade, jump to a textbook chapter, or search across all grades. It can be filtered by skill, difficulty, status and real-life maths; the filters are kept in the URL, e.g. `problems.html?skill=explog&level=2#g11`. `problems.html#g11` opens a grade and `problems.html#g11c5` a chapter. Clicking a card opens `visualize.html`; a link such as `visualize.html#exp/1` opens the second example of that tab.
 
-`practice.html` lists the word problems: long real-life texts, each hiding a short maths problem. In `story.html#<id>` the reader takes one apart: read it, answer a question about each sentence to build the scene, run it with a slider to find the answer, then solve it on paper. There are nine, one file each in `js/stories/`, which also explains how to add one. The type of a problem stays hidden until it is finished; finished problems are remembered in the browser.
+Some problems are long real-life texts, each hiding a short maths problem. In `story.html#<id>` the reader takes one apart: read it, answer a question about each sentence to build the scene, run it with a slider to find the answer, then solve it on paper. There are nine, one file each in `js/stories/`, which also explains how to add one. Finished problems are remembered in the browser.
 
 The 18 lessons about space (grade 11 chapters IV and VII, grade 12 chapters II and V) are drawn in 3D: drag the figure to turn it, double-click to reset, or use the buttons for the top, front and side views and for the angle that shows the answer best. Hidden edges are dashed, and where one line only passes in front of another the far one is broken.
 
@@ -39,7 +39,7 @@ Drag m and watch A slide along the number line. The overlap with B glows, and an
 
 **Live:** https://lumath.vercel.app
 
-> 🇻🇳 **Lumath: Toán học, thắp sáng.** Bộ công cụ trực quan hóa các bài toán THPT. Phần đầu tiên dành cho các bài toán "tìm m" về khoảng, đoạn, giao, hợp và tập con. Giao diện mặc định là tiếng Việt; bấm **EN | VI** ở góc trên bên phải để đổi ngôn ngữ.
+> 🇻🇳 **Lumath: Trực quan hóa các bài toán THPT.** Hình động cho các bài toán lớp 10, 11, 12, kèm lời giải từng bước. Giao diện mặc định là tiếng Việt; bấm **EN | VI** ở góc trên bên phải để đổi ngôn ngữ.
 
 ## Features (intervals)
 
@@ -82,9 +82,9 @@ Any set whose endpoints move at different rates also gets the validity condition
 
 ```
 index.html          landing page: what Lumath is, a live demo, links to each grade
-problems.html       problem list, by grade and chapter
+problems.html       problem list, by grade and chapter, with filters
 visualize.html      visualizer page
-practice.html       list of word problems
+practice.html       old address of the word problems, forwards to the list
 story.html          one word problem, step by step
 css/style.css       styles
 js/theme.js         light / dark / system theme, loaded in <head> to avoid a flash
@@ -99,11 +99,12 @@ js/space.js         3D figures: camera, hidden lines, planes, solids, spheres (g
 js/modules/         problem types; question-kit.js + q10–q12.js hold one question per lesson
 js/background.js    animated starfield behind the page
 js/curriculum.js    problem list outline: grade 10–12 chapters and lessons
+js/crumb.js         the path above a problem: grade, chapter, lesson
 js/home.js          the landing page: live demo and grade cards
 js/stories/         word problems, one file each (see its README)
 js/story.js         runs a word problem: stages, slider, scene, camera
-js/story-kit.js     choices, notes, progress and the flat pen
-js/practice.js      the list of word problems
+js/story-kit.js     choices, notes, progress, and drawing a scene
+js/bank.js          every problem as one list, with skills and difficulty
 js/thumbs.js        pictures on the problem cards, drawn by the modules
 js/catalog.js       the problem list
 js/reader.js        input parsing shared by all pages
@@ -117,6 +118,7 @@ tests/              Node tests for the solvers and translations
 node tests/solver.test.js   # 15 problems with known answers, plus parser checks
 node tests/problems.test.js # other problem types, checked against brute force
 node tests/modules.test.js  # every tab, example and question builds in both languages
+node tests/bank.test.js     # every problem is listed once, with valid tags and links
 node tests/space.test.js    # hidden-line geometry, and every 3D lesson drawn from many angles
 node tests/stories.test.js  # word problems: complete in both languages, every number recomputed
 node tests/i18n.test.js     # dictionaries match, every used key exists, Vietnamese output

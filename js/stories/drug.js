@@ -15,11 +15,11 @@
   (root.Stories = root.Stories || []).push({
     id: 'drug',
     name: ['Thuốc trong máu', 'Medicine in the blood'],
-    topic: 'health',
     level: 1,
-    grade: 12,
     frame: 'optimum',
-    lesson: 'visualize.html#minmax',
+    lessons: ['g12b2', 'g12b5'],
+    skills: ['optimum', 'monotonic'],
+    type: 'minmax',
     stages: ['filter', 'build', 'kind', 'play', 'solve'],
 
     text: [

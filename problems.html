@@ -9,14 +9,14 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
-    <meta name="description" content="Trực quan hóa 84 dạng bài toán tìm m, đủ mọi bài học Toán 10, 11, 12, bằng hoạt hình sinh động." />
+    <meta name="description" content="Trực quan hóa các bài toán lớp 10, 11, 12 bằng hình động, kèm lời giải từng bước." />
 
     <!-- Link previews (Open Graph + Twitter/X). Image URLs must be absolute. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Lumath" />
     <meta property="og:url" content="https://lumath.vercel.app/problems.html" />
     <meta property="og:title" content="Danh sách bài toán | Lumath" />
-    <meta property="og:description" content="Trực quan hóa 84 dạng bài toán tìm m, đủ mọi bài học Toán 10, 11, 12, bằng hoạt hình sinh động." />
+    <meta property="og:description" content="Trực quan hóa các bài toán lớp 10, 11, 12 bằng hình động, kèm lời giải từng bước." />
     <meta property="og:locale" content="vi_VN" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:image" content="https://lumath.vercel.app/lumath-screenshot-resized.png" />
@@ -26,7 +26,7 @@
     <meta property="og:image:alt" content="Lumath: tập A trượt trên trục số so với tập B khi m thay đổi" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Danh sách bài toán | Lumath" />
-    <meta name="twitter:description" content="Trực quan hóa 84 dạng bài toán tìm m, đủ mọi bài học Toán 10, 11, 12, bằng hoạt hình sinh động." />
+    <meta name="twitter:description" content="Trực quan hóa các bài toán lớp 10, 11, 12 bằng hình động, kèm lời giải từng bước." />
     <meta name="twitter:image" content="https://lumath.vercel.app/lumath-screenshot-resized.png" />
     <meta name="twitter:image:alt" content="Lumath: tập A trượt trên trục số so với tập B khi m thay đổi" />
     <script src="js/theme.js"></script>
@@ -70,7 +70,15 @@
         <div class="catalog-bar">
           <nav class="grade-tabs panel" id="grades" data-i18n-aria="catalog.grades"></nav>
           <input type="search" id="search" autocomplete="off" data-i18n-aria="catalog.search" />
+        </div>
+        <div class="filters">
+          <select id="skill" data-i18n-aria="catalog.skill"></select>
+          <select id="level" data-i18n-aria="catalog.level"></select>
+          <select id="status" data-i18n-aria="catalog.status"></select>
+          <label class="check"><input type="checkbox" id="real" autocomplete="off" /> <span data-i18n="catalog.real"></span></label>
+          <button type="button" class="btn" id="clear" data-i18n="catalog.clear" hidden></button>
           <span id="count" role="status"></span>
+          <button type="button" class="btn" id="random" data-i18n="catalog.random"></button>
         </div>
       </div>
 
@@ -107,6 +115,17 @@
     <script src="js/modules/q10.js"></script>
     <script src="js/modules/q11.js"></script>
     <script src="js/modules/q12.js"></script>
+    <script src="js/stories/drug.js"></script>
+    <script src="js/stories/radar.js"></script>
+    <script src="js/stories/rain.js"></script>
+    <script src="js/stories/rice.js"></script>
+    <script src="js/stories/test.js"></script>
+    <script src="js/stories/drones.js"></script>
+    <script src="js/stories/ship.js"></script>
+    <script src="js/stories/well.js"></script>
+    <script src="js/stories/duck.js"></script>
+    <script src="js/story-kit.js"></script>
+    <script src="js/bank.js"></script>
     <script src="js/thumbs.js"></script>
     <script src="js/catalog.js"></script>
   </body>

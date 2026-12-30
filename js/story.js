@@ -4,11 +4,8 @@
 (function () {
   'use strict';
 
-  const C = window.SceneColors;
-  const { rgba, clamp, MONO } = window.SceneUtil;
   const Kit = window.StoryKit;
   const { tr, num, el, button, note, solution, progress } = Kit;
-  const { V } = window.Space;
   const t = I18n.t;
   const $ = (s) => document.querySelector(s);
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -369,8 +366,8 @@
     };
     for (const s of same) link(`story.html#${s.id}`, t('story.sameFrame', { name: tr(s.name) }));
     if (fresh) link(`story.html#${fresh.id}`, t('story.tryNext', { name: tr(fresh.name) }));
-    link(p.lesson, t('story.lesson'));
-    link('practice.html', t('story.all'));
+    link(`visualize.html#${p.type}`, t('story.lesson'));
+    link('problems.html', t('story.all'));
     box.append(row);
     return box;
   }
@@ -422,8 +419,8 @@
   const grown = {};
   const ease = (x) => 1 - (1 - x) ** 3;
   const space = scene.space;
-  const cam = space && new Space.Camera(space.cam);
-  const ball = space && Space.ballAround(space.fit.map((q) => V.scale(q, space.k)));
+  const view = Kit.stage(scene);
+  const { cam } = view;
 
   // the scene is there from the start when sentences build it, otherwise from the play stage
   const staged = () => state.stage >= (scene.late ? stageNo('play') : 0);
@@ -439,67 +436,16 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const env = {
-      ctx, W, H, C, rgba, clamp, V, num, tr,
+    view.draw(ctx, W, H, time, {
       t: state.t,
       seen: state.seen,
-      time: still.matches ? 0 : time,
       still: still.matches,
       grow: (id) => ease(grown[id] || 0), // 0 → 1 once the item is answered
       playing: state.reached >= stageNo('play'),
       solved: state.solved,
       extra: now() === 'solve' ? state.extra : null,
       tab: narrow() ? state.tab : null, // null: room for every part of the scene
-    };
-    env.ship = (at, angle, color, size) => Kit.icon(ctx, 'ship', at, angle, color, size);
-    if (!space) return scene.draw(Kit.pen(ctx), env);
-
-    const g = Scene.prototype.plot.call({ ctx }, { x: 0, y: 2, w: W, h: H - 4 }, [-ball.r, ball.r], [-ball.r, ball.r], { equal: true });
-    const label = ([x, y], text, color, dx = 9, dy = -12) => {
-      ctx.save();
-      ctx.font = `700 13px ${MONO}`;
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      const left = clamp(g.X(x) + dx, 6, W - 6 - ctx.measureText(text).width);
-      // names of points sit higher, clear of an aircraft standing there
-      const top = clamp(g.Y(y) + dy - (/^[A-Z]$/.test(text) ? 12 : 0), 10, H - 10);
-      ctx.strokeStyle = C.hole;
-      ctx.lineWidth = 4;
-      ctx.strokeText(text, left, top);
-      ctx.fillStyle = color;
-      ctx.fillText(text, left, top);
-      ctx.restore();
-    };
-    const d = Space.addSpace({ label }, g, { ctx }, cam, ball, { C, rgba });
-    env.pt = (q) => V.scale(q, space.k);
-    const screen = (q) => {
-      const [right, up] = cam.basis();
-      const v = V.sub(env.pt(q), ball.c);
-      return [g.X(V.dot(right, v)), g.Y(V.dot(up, v))];
-    };
-    // the ground is a real surface: what lies under it is dashed, so up and down are clear
-    const [x0, x1, y0, y1] = space.ground.map((x) => x * space.k);
-    d.face3([[x1, y1, 0], [x0, y1, 0], [x0, y0, 0], [x1, y0, 0]], C.axis, 0.16);
-    d.label3([x1, y0, 0], 'Oxy', C.axis);
-    d.axes3();
-    const over = []; // drawn on top of everything
-    env.icon = (shape, q, dir, color, size) =>
-      over.push(() => {
-        const [a, b] = [screen(q), screen(V.add(q, dir))];
-        Kit.icon(ctx, shape, a, Math.atan2(b[1] - a[1], b[0] - a[0]), color, size);
-      });
-    env.ping = (q, color) =>
-      over.push(() => {
-        const k = (time * 0.8) % 1;
-        ctx.beginPath();
-        ctx.arc(...screen(q), 14 + 22 * k, 0, 7);
-        ctx.strokeStyle = rgba(color, 1 - k);
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      });
-    scene.draw(d, env);
-    d.flush();
-    for (const f of over) f();
+    });
   }
 
   let last = 0;
@@ -560,6 +506,7 @@
     I18n.applyStatic(document);
     document.title = `${tr(p.name)} | Lumath`;
     $('#story-name').textContent = tr(p.name);
+    fillCrumb($('#crumb'), p.lessons[0]);
     $('#stepper').replaceChildren(...p.stages.map((name, i) => {
       const li = el('li');
       const b = button(finished[name]() ? 'done' : '', stepName(i), () => go(i));
