@@ -4,31 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
-    <title>Dựng cảnh: Trạm radar | Lumath</title>
+    <title>Lumath: Trực quan hóa các bài toán THPT</title>
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
-    <meta name="description" content="Đọc đề Trạm radar từng câu, xem từng hình hiện ra trong không gian 3D, rồi cho máy bay bay thử." />
+    <meta name="description" content="Trực quan hóa các bài toán lớp 10, 11, 12 bằng hình động, kèm lời giải từng bước." />
 
     <!-- Link previews (Open Graph + Twitter/X). Image URLs must be absolute. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Lumath" />
     <meta property="og:url" content="https://lumath.vercel.app/story.html" />
-    <meta property="og:title" content="Dựng cảnh: Trạm radar | Lumath" />
-    <meta property="og:description" content="Đọc đề Trạm radar từng câu, xem từng hình hiện ra trong không gian 3D, rồi cho máy bay bay thử." />
+    <meta property="og:title" content="Lumath: Trực quan hóa các bài toán THPT" />
+    <meta property="og:description" content="Trực quan hóa các bài toán lớp 10, 11, 12 bằng hình động, kèm lời giải từng bước." />
     <meta property="og:locale" content="vi_VN" />
     <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:image" content="https://lumath.vercel.app/lumath-screenshot-resized.png" />
+    <meta property="og:image" content="https://lumath.vercel.app/lumath-preview.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Lumath: tập A trượt trên trục số so với tập B khi m thay đổi" />
+    <meta property="og:image:alt" content="Lumath: cảnh 3D một máy bay bay vào vùng quan sát của radar" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Dựng cảnh: Trạm radar | Lumath" />
-    <meta name="twitter:description" content="Đọc đề Trạm radar từng câu, xem từng hình hiện ra trong không gian 3D, rồi cho máy bay bay thử." />
-    <meta name="twitter:image" content="https://lumath.vercel.app/lumath-screenshot-resized.png" />
-    <meta name="twitter:image:alt" content="Lumath: tập A trượt trên trục số so với tập B khi m thay đổi" />
+    <meta name="twitter:title" content="Lumath: Trực quan hóa các bài toán THPT" />
+    <meta name="twitter:description" content="Trực quan hóa các bài toán lớp 10, 11, 12 bằng hình động, kèm lời giải từng bước." />
+    <meta name="twitter:image" content="https://lumath.vercel.app/lumath-preview.png" />
+    <meta name="twitter:image:alt" content="Lumath: cảnh 3D một máy bay bay vào vùng quan sát của radar" />
     <script src="js/theme.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -46,7 +46,7 @@
         <a class="logo" href="./" aria-label="Lumath"></a>
         <h1 class="page-title" id="story-name"></h1>
         <div class="toolbar">
-          <a class="nav-link" href="practice.html" data-i18n="practice.title"></a>
+          <a class="nav-link" href="problems.html" data-i18n="catalog.link"></a>
           <div class="switch theme" id="theme" role="group" data-i18n-aria="theme.label">
             <span class="switch-thumb"></span>
             <button data-mode="system" data-i18n-title="theme.system" data-i18n-aria="theme.system">
@@ -67,6 +67,7 @@
         </div>
       </header>
 
+      <nav class="crumb" id="crumb" data-i18n-aria="catalog.path"></nav>
       <ol class="stepper panel" id="stepper" data-i18n-aria="story.steps"></ol>
 
       <main class="story-layout" id="main">
@@ -114,6 +115,8 @@
     <script src="js/stories/well.js"></script>
     <script src="js/stories/duck.js"></script>
     <script src="js/story-kit.js"></script>
+    <script src="js/curriculum.js"></script>
+    <script src="js/crumb.js"></script>
     <script src="js/story.js"></script>
   </body>
 </html>

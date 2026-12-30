@@ -1,13 +1,16 @@
 # Word problems
 
-One file per problem. `story.html#<id>` runs it and `practice.html` lists it; both load the files with a `<script>` tag, so a new problem needs a line in each page.
+One file per problem. `story.html#<id>` runs it and `problems.html` lists it with all other problems; both load the files with a `<script>` tag, so a new problem needs a line in each page.
 
 The shared page (`js/story.js`) handles the stages, choices, slider, camera, themes, languages and phones. A problem file supplies what differs:
 
 | Field | What it is |
 |---|---|
-| `id`, `name`, `topic`, `level` (1–3), `grade`, `lesson` | for the list and the links; `topic` needs a `topic.*` string |
-| `frame` | the type of maths, shown only once the problem is finished; needs a `story.frame.*` string |
+| `id`, `name` | for the list and the link |
+| `lessons` | lesson ids from `js/curriculum.js`, all of one grade; the first decides the chapter the problem is listed in |
+| `skills`, `level` (1–3) | tags; `js/bank.js` lists the skills and says what the levels mean. |
+| `type` | the “find m” type to practise afterwards, a module id of the same grade |
+| `frame` | the type of maths, named at the end of the solution; needs a `story.frame.*` string |
 | `stages` | in order, from `read`, `filter`, `build`, `kind`, `play`, `solve` |
 | `layout: 'list'` | one sentence per line; without it, one paragraph with phrases to tap |
 | `text` | the sentences or phrases. `need` marks what matters, `goal` the question. Needed ones have `options` and the `math` line they turn into; the others say `why` they are noise |

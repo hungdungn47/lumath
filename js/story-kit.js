@@ -4,7 +4,7 @@
   'use strict';
 
   const C = window.SceneColors;
-  const { rgba, MONO, FONT } = window.SceneUtil;
+  const { rgba, clamp, MONO, FONT } = window.SceneUtil;
 
   const tr = (x) => (Array.isArray(x) ? x[I18n.lang === 'vi' ? 0 : 1] : x);
   const num = (v, digits = 2) => {
@@ -174,5 +174,88 @@
     ctx.restore();
   }
 
-  window.StoryKit = { tr, num, el, button, note, choices, answered, solution, progress, pen, icon, rgba };
+  // ---------- a scene on a canvas ----------
+
+  // Draws the scene of a problem at any size: on its own page and on its card in the list.
+  // `state` says how far the reader has got; see `e` in js/stories/README.md.
+  function stage(scene) {
+    const { space } = scene;
+    const { V } = window.Space;
+    const cam = space && new Space.Camera(space.cam);
+    const ball = space && Space.ballAround(space.fit.map((q) => V.scale(q, space.k)));
+
+    function draw(ctx, W, H, time, state) {
+      const env = { ctx, W, H, C, rgba, clamp, V, num, tr, ...state, time: state.still ? 0 : time };
+      env.ship = (at, angle, color, size) => icon(ctx, 'ship', at, angle, color, size);
+      if (!space) return scene.draw(pen(ctx), env);
+
+      const g = Scene.prototype.plot.call({ ctx }, { x: 0, y: 2, w: W, h: H - 4 }, [-ball.r, ball.r], [-ball.r, ball.r], { equal: true });
+      const label = ([x, y], text, color, dx = 9, dy = -12) => {
+        ctx.save();
+        ctx.font = `700 13px ${MONO}`;
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        const left = clamp(g.X(x) + dx, 6, W - 6 - ctx.measureText(text).width);
+        // names of points sit higher, clear of an aircraft standing there
+        const top = clamp(g.Y(y) + dy - (/^[A-Z]$/.test(text) ? 12 : 0), 10, H - 10);
+        ctx.strokeStyle = C.hole;
+        ctx.lineWidth = 4;
+        ctx.strokeText(text, left, top);
+        ctx.fillStyle = color;
+        ctx.fillText(text, left, top);
+        ctx.restore();
+      };
+      const d = Space.addSpace({ label }, g, { ctx }, cam, ball, { C, rgba });
+      env.pt = (q) => V.scale(q, space.k);
+      const screen = (q) => {
+        const [right, up] = cam.basis();
+        const v = V.sub(env.pt(q), ball.c);
+        return [g.X(V.dot(right, v)), g.Y(V.dot(up, v))];
+      };
+      // the ground is a real surface: what lies under it is dashed, so up and down are clear
+      const [x0, x1, y0, y1] = space.ground.map((x) => x * space.k);
+      d.face3([[x1, y1, 0], [x0, y1, 0], [x0, y0, 0], [x1, y0, 0]], C.axis, 0.16);
+      d.label3([x1, y0, 0], 'Oxy', C.axis);
+      d.axes3();
+      const over = []; // drawn on top of everything
+      env.icon = (shape, q, dir, color, size) =>
+        over.push(() => {
+          const [a, b] = [screen(q), screen(V.add(q, dir))];
+          icon(ctx, shape, a, Math.atan2(b[1] - a[1], b[0] - a[0]), color, size);
+        });
+      env.ping = (q, color) =>
+        over.push(() => {
+          const k = (time * 0.8) % 1;
+          ctx.beginPath();
+          ctx.arc(...screen(q), 14 + 22 * k, 0, 7);
+          ctx.strokeStyle = rgba(color, 1 - k);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+      scene.draw(d, env);
+      d.flush();
+      for (const f of over) f();
+    }
+    return { cam, draw };
+  }
+
+  // Dragging the canvas turns a 3D scene.
+  function dragToTurn(cv, cam) {
+    let grab = null;
+    cv.classList.add('turns');
+    cv.addEventListener('pointerdown', (e) => {
+      grab = [e.clientX, e.clientY];
+      cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!grab) return;
+      cam.turn((grab[0] - e.clientX) * 0.008, (e.clientY - grab[1]) * 0.008);
+      // never below the ground: without perspective the axes would look left-handed from there
+      cam.pitch = Math.max(0, cam.pitch);
+      grab = [e.clientX, e.clientY];
+    });
+    for (const end of ['pointerup', 'pointercancel']) cv.addEventListener(end, () => (grab = null));
+  }
+
+  window.StoryKit = { tr, num, el, button, note, choices, answered, solution, progress, stage, dragToTurn };
 })();

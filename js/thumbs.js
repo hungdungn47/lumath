@@ -110,6 +110,38 @@
     }
   }
 
+  // A long text shows its scene with every sentence drawn, but not the answer. The scene is
+  // laid out for a larger canvas and scaled down.
+  class StoryThumb {
+    constructor(box, { scene }) {
+      this.box = box;
+      this.cv = box.firstChild;
+      this.ctx = this.cv.getContext('2d');
+      this.view = StoryKit.stage(scene);
+      this.tab = scene.tabs?.[0][0];
+      this.resize();
+    }
+
+    resize() {
+      this.W = this.box.clientWidth || 300;
+      const dpr = window.devicePixelRatio || 1;
+      this.cv.width = Math.round(this.W * dpr);
+      this.cv.height = Math.round(H * dpr);
+    }
+
+    redraw() {
+      const { ctx } = this;
+      const scale = H / 330;
+      const k = scale * (window.devicePixelRatio || 1);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.clearRect(0, 0, this.W / scale, 330);
+      this.view.draw(ctx, this.W / scale, 330, 0, { t: 0, seen: 0, still: true, grow: () => 1, playing: false, solved: false, extra: null, tab: this.tab });
+    }
+
+    play() {}
+    stop() {}
+  }
+
   // Pictures are made when their card first comes near the screen.
   const near = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
@@ -124,7 +156,7 @@
       if (!target.clientWidth) continue; // inside a closed section
       let thumb = thumbs.get(target);
       if (thumb) thumb.resize();
-      else thumbs.set(target, (thumb = new Thumb(target, ...target.source)));
+      else thumbs.set(target, (thumb = target.make()));
       thumb.redraw();
     }
   });
@@ -135,13 +167,13 @@
   Theme.onChange(repaint);
   document.fonts?.ready.then(repaint);
 
-  // Adds the picture of one example to the top of its card (a link).
-  function add(card, mod, preset) {
+  // Adds the picture of a problem (from js/bank.js) to the top of its card (a link).
+  function add(card, { mod, preset, story }) {
     const box = document.createElement('div');
     box.className = 'thumb';
     box.setAttribute('aria-hidden', 'true');
     box.append(document.createElement('canvas'));
-    box.source = [mod, preset];
+    box.make = () => (story ? new StoryThumb(box, story) : new Thumb(box, mod, preset));
     card.prepend(box);
     for (const type of ['pointerenter', 'focus']) card.addEventListener(type, (e) => e.pointerType !== 'touch' && thumbs.get(box)?.play());
     for (const type of ['pointerleave', 'blur']) card.addEventListener(type, () => thumbs.get(box)?.stop());
